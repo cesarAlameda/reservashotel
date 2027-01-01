@@ -1,22 +1,51 @@
 # Instalación
 
-## Con Docker
+ReservaHotel es un servidor al que se conectan los equipos del hotel. Elija dónde ponerlo:
 
-1. Copia `.env.example` a `.env`. Solo `DATABASE_PASSWORD` es obligatoria.
-2. Deja `DEMO_DATA=false` si vas a trabajar con un hotel real.
-3. Arranca:
+| | En la red del hotel | En un servidor remoto |
+| --- | --- | --- |
+| Sin internet | Funciona | No funciona |
+| Desde fuera del hotel | Solo con VPN o similar | Sí |
+| Canales que leen su calendario, API desde fuera | No llegan | Sí |
+| HTTPS | Recomendable | Imprescindible |
+
+Cada hotel tiene un solo servidor con sus datos. Dos servidores no se sincronizan entre sí.
+
+## El servidor, con Docker
+
+1. Copie `.env.example` a `.env`. Solo `DATABASE_PASSWORD` es obligatoria.
+2. Deje `DEMO_DATA=false` si va a trabajar con un hotel real.
+3. Arranque:
 
 ```bash
 docker compose up --build --detach
 ```
 
-4. Si no pusiste `ADMIN_PASSWORD`, la contraseña generada está en el registro del primer arranque:
+4. Si no indicó `ADMIN_PASSWORD`, la contraseña generada está en el registro del primer arranque:
 
 ```bash
 docker compose logs app | grep "Created administrator"
 ```
 
-5. Entra en `/app`. Te pedirá los datos del hotel; después crea los tipos de habitación, las habitaciones y las tarifas.
+5. Entre en `/app`. Pedirá los datos del hotel; después cree los tipos de habitación, las habitaciones y las tarifas.
+
+## Conectar los equipos
+
+Averigüe la dirección del servidor en la red, por ejemplo `192.168.1.20`, y resérvela en el router para que no cambie. Desde cualquier equipo de la misma red, abra `http://192.168.1.20:9525/app`. Si no responde, permita el puerto 9525 en el cortafuegos del servidor.
+
+Sin HTTPS, quien esté en la misma red podría leer el tráfico: use una red separada de la wifi de los huéspedes.
+
+### Aplicación de escritorio
+
+Muestra el mismo programa en su propia ventana. La primera vez pide la dirección del servidor y, si se quiere, una segunda que se usa cuando la primera no responde. Se cambian en el menú **Servidor**.
+
+Para crear el instalador del sistema en el que se ejecuta, con Node 22:
+
+```bash
+cd desktop && npm ci && npm run dist
+```
+
+Queda en `desktop/dist`. En GitHub, el flujo «Desktop installers» crea los de Windows, macOS y Linux. No están firmados, así que Windows y macOS muestran un aviso al abrirlos.
 
 ## Variables
 
@@ -31,11 +60,11 @@ docker compose logs app | grep "Created administrator"
 | `CORS_ORIGINS` | vacío | Otros orígenes que pueden llamar a la API, separados por comas |
 | `PORT` | `9525` | Puerto de la aplicación fuera de Docker |
 
-Para ver los correos sin enviarlos, pon `MAIL_ENABLED=true`, arranca con `docker compose --profile mail up` y abre <http://localhost:8025>.
+Para ver los correos sin enviarlos, ponga `MAIL_ENABLED=true`, arranque con `docker compose --profile mail up` y abra <http://localhost:8025>.
 
-## Antes de abrirlo al público
+## Antes de abrirlo a internet
 
-- [ ] **HTTPS.** Pon delante un proxy que termine TLS (Caddy, Nginx o Traefik) y envíe `X-Forwarded-For` y `X-Forwarded-Proto`. Con HTTPS, la cookie de sesión se marca como segura.
+- [ ] **HTTPS.** Ponga delante un proxy que termine TLS (Caddy, Nginx o Traefik) y envíe `X-Forwarded-For` y `X-Forwarded-Proto`. Con HTTPS, la cookie de sesión se marca como segura.
 - [ ] `PUBLIC_URL` con la dirección definitiva y `JWT_SECRET` con un valor propio.
 - [ ] `DEMO_DATA=false`.
 - [ ] Un usuario por persona, con el puesto más limitado que le sirva.
@@ -66,13 +95,13 @@ docker compose exec -T db pg_restore -U reservahotel -d reservahotel --clean --i
 
 ## Actualizar
 
-Haz una copia, descarga la versión nueva y vuelve a construir. El esquema se actualiza solo al arrancar.
+Haga una copia, descargue la versión nueva y vuelva a construir. El esquema se actualiza solo al arrancar.
 
 ```bash
 docker compose up --build --detach
 ```
 
-Desde la versión anterior a la 1.0 no hay conversión: usa una base de datos nueva.
+Desde la versión anterior a la 1.0 no hay conversión: use una base de datos nueva.
 
 ## Permisos
 
@@ -81,23 +110,19 @@ Desde la versión anterior a la 1.0 no hay conversión: usa una base de datos nu
 | Estado de limpieza | ✓ | ✓ | ✓ | ✓ |
 | Reservas, huéspedes, cobros, emitir facturas | | ✓ | ✓ | ✓ |
 | Tarifas, informes, habitaciones, ajustes | | | ✓ | ✓ |
+| Importar archivos, claves de la API | | | ✓ | ✓ |
 | Rectificar facturas, borrar datos personales | | | ✓ | ✓ |
 | Crear hoteles y usuarios | | | | ✓ |
 
 Salvo administración, cada usuario solo ve los hoteles que tiene asignados.
 
-## Conectar Booking.com, Airbnb y otros
+## Recibir reservas de otros sitios
 
-En **Habitaciones**, abre una habitación:
-
-1. Copia «Calendario para dar al canal» y pégalo en la opción de importar calendario del canal.
-2. Copia el calendario que exporta el canal y pégalo en «Calendario iCal que te da el canal».
-
-La aplicación lee cada 15 minutos; cada canal decide cuándo lee el tuyo, a veces varias horas después. Para reducir el riesgo de reservas dobles, no pongas la última habitación en todos los canales a la vez.
+Vea [integraciones.md](integraciones.md).
 
 ## Desarrollo
 
-Crea una base de datos `reservashotel` con usuario y contraseña `reservashotel`, y arranca el servidor:
+Cree una base de datos `reservashotel` con usuario y contraseña `reservashotel`, y arranque el servidor:
 
 ```bash
 cd backend && DEMO_DATA=true ADMIN_PASSWORD=una-clave-larga mvn spring-boot:run
@@ -109,4 +134,4 @@ En otra terminal, la web, que recarga al guardar:
 cd frontend && npm ci && npm start
 ```
 
-Abre <http://localhost:4200>.
+Abra <http://localhost:4200>.
