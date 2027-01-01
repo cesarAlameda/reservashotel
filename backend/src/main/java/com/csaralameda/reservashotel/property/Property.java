@@ -40,7 +40,8 @@ public class Property {
     private String taxId;
     private String invoicePrefix = "F";
     private int freeCancelHours = 48;
-    private boolean onlineBooking = true;
+    /** The optional booking website. */
+    private boolean onlineBooking;
     private boolean autoConfirmOnline = true;
     private String coverUrl;
     private Instant createdAt = Instant.now();

@@ -40,12 +40,20 @@ public class BookingService {
     private static final String CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
     public record NewBooking(Long roomTypeId, Long roomId, Guest guest, LocalDate checkIn, LocalDate checkOut, int adults, int children,
-                             BookingStatus status, BookingSource source, List<Long> extraIds, BigDecimal nightlyPrice,
-                             String specialRequests, String notes, String language, boolean enforceRestrictions, boolean emailGuest) {
+                             BookingStatus status, BookingSource source, List<Long> extraIds, BigDecimal nightlyPrice, BigDecimal roomTotal,
+                             String specialRequests, String notes, String language, Origin origin, boolean enforceRestrictions, boolean emailGuest) {
     }
 
-    public record Change(Long roomId, LocalDate checkIn, LocalDate checkOut, int adults, int children, BookingSource source,
-                         BigDecimal nightlyPrice, boolean reprice, String specialRequests, String notes) {
+    /** Where a booking made elsewhere comes from. */
+    public record Origin(String externalRef, boolean incomplete, Long icalRoomId, String icalUid) {
+    }
+
+    public record Completion(String firstName, String lastName, String email, String phone, int adults, int children, BigDecimal roomTotal,
+                             String externalRef) {
+    }
+
+    public record Change(Long roomId, LocalDate checkIn, LocalDate checkOut, int adults, int children, BookingSource source, String externalRef,
+                         BigDecimal nightlyPrice, BigDecimal roomTotal, boolean reprice, String specialRequests, String notes) {
     }
 
     private final BookingRepository bookings;
@@ -86,6 +94,15 @@ public class BookingService {
         b.setLanguage("en".equals(cmd.language()) ? "en" : "es");
         b.priceNights(quote.nights().stream()
                 .map(n -> new BookingNight(n.date(), cmd.nightlyPrice() != null ? cmd.nightlyPrice() : n.price())).toList());
+        if (cmd.roomTotal() != null) {
+            b.priceStay(cmd.roomTotal());
+        }
+        if (cmd.origin() != null) {
+            b.setExternalRef(cmd.origin().externalRef());
+            b.setIncomplete(cmd.origin().incomplete());
+            b.setIcalRoomId(cmd.origin().icalRoomId());
+            b.setIcalUid(cmd.origin().icalUid());
+        }
         for (Long extraId : cmd.extraIds() == null ? Set.<Long>of() : new LinkedHashSet<>(cmd.extraIds())) {
             Extra extra = extras.findByIdAndPropertyId(extraId, propertyId).filter(Extra::isActive)
                     .filter(e -> e.isBookable() || !cmd.enforceRestrictions())
@@ -136,10 +153,13 @@ public class BookingService {
         b.setAdults(c.adults());
         b.setChildren(c.children());
         b.setSource(c.source());
+        b.setExternalRef(c.externalRef());
         b.setSpecialRequests(c.specialRequests());
         b.setNotes(c.notes());
 
-        if (c.nightlyPrice() != null || c.reprice() || typeChanged || datesChanged) {
+        if (c.roomTotal() != null) {
+            b.priceStay(c.roomTotal());
+        } else if (c.nightlyPrice() != null || c.reprice() || typeChanged || datesChanged) {
             // Nights already agreed keep their price unless the room type changes or staff ask to recalculate.
             Map<LocalDate, BigDecimal> agreed = c.reprice() || typeChanged ? Map.of()
                     : b.getNights().stream().collect(Collectors.toMap(BookingNight::night, BookingNight::price));
@@ -151,6 +171,27 @@ public class BookingService {
         bookings.flush();
         String after = "Room " + room.getNumber() + ", " + b.getCheckIn() + " / " + b.getCheckOut();
         audit.record(propertyId, "BOOKING", id, moved || datesChanged ? "MOVED" : "UPDATED", before.equals(after) ? null : before + " → " + after);
+        return b;
+    }
+
+    /** Adds what the channel did not send. */
+    public Booking complete(Long propertyId, Long id, Completion c) {
+        Booking b = editable(propertyId, id);
+        requireCapacity(b.getRoom().getRoomType(), c.adults() + c.children());
+        Guest g = b.getGuest();
+        g.setFirstName(c.firstName().trim());
+        g.setLastName(c.lastName().trim());
+        g.setEmail(c.email());
+        g.setPhone(c.phone());
+        b.setAdults(c.adults());
+        b.setChildren(c.children());
+        b.setExternalRef(c.externalRef());
+        if (c.roomTotal() != null) {
+            b.priceStay(c.roomTotal());
+        }
+        b.setIncomplete(false);
+        bookings.flush();
+        audit.record(propertyId, "BOOKING", id, "COMPLETED", null);
         return b;
     }
 
@@ -388,7 +429,11 @@ public class BookingService {
         return properties.findById(propertyId).map(Property::today).orElseThrow();
     }
 
+    /** Whoever sold the booking already writes to the guest. */
     private void notify(Booking b, BookingNotification.Kind kind) {
+        if (b.getSource().intermediary() || b.getExternalRef() != null) {
+            return;
+        }
         events.publishEvent(new BookingNotification(b.getId(), kind));
     }
 

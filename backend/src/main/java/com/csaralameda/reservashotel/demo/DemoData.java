@@ -42,7 +42,7 @@ public class DemoData {
             {"IE", "Aoife,Cormac", "Brennan,Gallagher"},
             {"JP", "Kenji,Haruka", "Watanabe,Fujimoto"}};
 
-    private static final BookingSource[] SOURCES = {BookingSource.WEBSITE, BookingSource.WEBSITE, BookingSource.WEBSITE, BookingSource.BOOKING_COM,
+    private static final BookingSource[] SOURCES = {BookingSource.WEBSITE, BookingSource.BOOKING_COM, BookingSource.AIRBNB, BookingSource.BOOKING_COM,
             BookingSource.BOOKING_COM, BookingSource.PHONE, BookingSource.EXPEDIA, BookingSource.DIRECT, BookingSource.AGENCY};
 
     private final PropertyRepository properties;
@@ -136,10 +136,13 @@ public class DemoData {
                 Guest guest = pick(people, lastStay, day, random);
                 List<Long> picks = random.nextInt(3) == 0 ? List.of() : random.nextInt(3) == 0 ? List.of(breakfast.getId(), parking.getId()) : List.of(breakfast.getId());
                 boolean pending = day.isAfter(today.plusDays(2)) && random.nextInt(12) == 0;
+                BookingSource source = SOURCES[random.nextInt(SOURCES.length)];
                 try {
                     Booking b = bookings.create(pid, new BookingService.NewBooking(null, room.getId(), guest, day, day.plusDays(nights), adults, children,
-                            pending ? BookingStatus.PENDING : BookingStatus.CONFIRMED, SOURCES[random.nextInt(SOURCES.length)], picks, null,
-                            random.nextInt(8) == 0 ? "Llegaremos después de las 22:00" : null, null, "ES".equals(guest.getCountry()) ? "es" : "en", false, false));
+                            pending ? BookingStatus.PENDING : BookingStatus.CONFIRMED, source, picks, null, null,
+                            random.nextInt(8) == 0 ? "Llegaremos después de las 22:00" : null, null, "ES".equals(guest.getCountry()) ? "es" : "en",
+                            source.intermediary() ? new BookingService.Origin(String.valueOf(3_000_000_000L + random.nextInt(900_000_000)), false, null, null) : null,
+                            false, false));
                     age(pid, b, p, today, random);
                     created++;
                     lastStay.merge(guest, b.getCheckIn(), (x, y) -> x.isAfter(y) ? x : y);

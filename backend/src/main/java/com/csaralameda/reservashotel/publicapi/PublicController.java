@@ -141,8 +141,8 @@ public class PublicController {
                     return g;
                 });
         Booking b = service.create(p.getId(), new BookingService.NewBooking(r.roomTypeId(), null, guest, r.checkIn(), r.checkOut(), r.adults(),
-                r.children(), p.isAutoConfirmOnline() ? BookingStatus.CONFIRMED : BookingStatus.PENDING, BookingSource.WEBSITE, r.extraIds(), null,
-                r.specialRequests(), null, r.language(), true, true));
+                r.children(), p.isAutoConfirmOnline() ? BookingStatus.CONFIRMED : BookingStatus.PENDING, BookingSource.WEBSITE, r.extraIds(), null, null,
+                r.specialRequests(), null, r.language(), null, true, true));
         return view(p, b);
     }
 

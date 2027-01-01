@@ -2,7 +2,6 @@ package com.csaralameda.reservashotel;
 
 import com.csaralameda.reservashotel.auth.Role;
 import com.csaralameda.reservashotel.demo.DemoData;
-import com.csaralameda.reservashotel.property.Property;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -17,13 +16,10 @@ class DemoDataTest extends IntegrationTest {
     @Test
     void demoHotelLoadsAndEveryScreenHasData() throws Exception {
         demo.load();
-        Long id = properties.findBySlugAndOnlineBookingTrue("bahia-serena").orElseThrow().getId();
-        Property empty = new Property();
-        empty.setSlug("still-empty");
-        empty.setName("Still empty");
-        properties.save(empty);
-        call("GET", null, "/public/properties", null).andExpect(jsonPath("$[?(@.slug == 'bahia-serena')]").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.slug == 'still-empty')]").isEmpty());
+        Long id = properties.findAll().stream().filter(p -> p.getSlug().equals("bahia-serena")).findFirst().orElseThrow().getId();
+        // The booking website is off until a hotel asks for it.
+        call("GET", null, "/public/properties/bahia-serena", null).andExpect(status().isNotFound());
+        call("GET", null, "/public/properties", null).andExpect(jsonPath("$[?(@.slug == 'bahia-serena')]").isEmpty());
         call("GET", token(Role.ADMIN), "/properties/" + id + "/dashboard", null).andExpect(status().isOk()).andExpect(jsonPath("$.inHouseRooms").value(greaterThan(5)));
     }
 }
