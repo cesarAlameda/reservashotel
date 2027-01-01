@@ -1,85 +1,77 @@
-# 🏨 ReservaHotel API
+# ReservaHotel
 
-**ReservaHotel** es una API RESTful desarrollada con Java y Spring Boot que gestiona reservas de hotel, habitaciones y servicios extra. Este proyecto me permitió profundizar en Spring Boot, JPA/Hibernate, PostgreSQL y Docker, sentando las bases para más adelante crear un frontend en Angular que la consuma.
+Gestión de reservas para hoteles, libre y sin comisiones: la web donde el huésped reserva y la aplicación con la que trabaja el equipo, en una sola instalación.
+
+![Web del hotel: la fachada enciende una ventana por cada habitación libre](docs/img/web.png)
+
+## Qué hace
+
+**Para el huésped**
+- Elige fechas y la fachada del hotel enciende las habitaciones libres.
+- Reserva con extras en tres pasos, sin crear una cuenta.
+- Consulta y cancela con su código y su correo, hasta el plazo que marque el hotel.
+
+**Para recepción**
+- **Hoy:** quién llega, quién sale, quién debe y qué habitación falta por limpiar.
+- **Planning:** todas las habitaciones y días. Una reserva se arrastra para cambiarla de fecha o de habitación.
+- **Cuenta de cada reserva:** noches, extras, cobros, devoluciones y factura en PDF.
+- **Huéspedes:** historial, documento, preferencias, y exportación o borrado de sus datos.
+- **Limpieza:** una pantalla para el móvil, sin acceso a nada más.
+
+**Para la dirección**
+- Tarifas por fechas, días de la semana y tipo de habitación, con estancia mínima y cierre de ventas.
+- Ocupación, precio medio por noche (ADR), ingreso por habitación (RevPAR) y ventas por canal, con descarga en CSV.
+- Varios hoteles, con permisos por hotel y por puesto.
+- Calendarios iCal de ida y vuelta con Booking.com, Airbnb y otros canales.
+
+La base de datos impide vender dos veces la misma habitación, aunque lleguen muchas reservas a la vez. Interfaz en español e inglés, con modo claro y oscuro.
+
+| Panel del día | Planning |
+| --- | --- |
+| ![Panel del día](docs/img/hoy.png) | ![Planning](docs/img/planning.png) |
+| **Cuenta de una reserva** | **Informes, modo oscuro** |
+| ![Cuenta](docs/img/reserva.png) | ![Informes](docs/img/informes.png) |
+
+## Probarlo
+
+Necesitas Docker.
+
+```bash
+cp .env.example .env
+```
+
+En `.env`, pon valores a `DATABASE_PASSWORD` y `ADMIN_PASSWORD` (10 caracteres o más) y cambia `DEMO_DATA` a `true` para cargar un hotel inventado.
+
+```bash
+docker compose up --build
+```
+
+- Web del hotel: <http://localhost:9525>
+- Gestión: <http://localhost:9525/app>, con `admin@example.com` y tu contraseña
+- Documentación de la API: <http://localhost:9525/swagger-ui.html>
+
+Para usarlo con un hotel real, sigue [la guía de instalación](docs/instalacion.md).
+
+## Lo que aún no hace
+
+Conviene saberlo antes de elegirlo:
+
+- **No cobra con tarjeta en línea.** El huésped paga en el hotel; los cobros se apuntan a mano.
+- **No envía los partes de viajeros** a SES.HOSPEDAJES ni a Mossos o Ertzaintza. Sí guarda el documento de quien reserva.
+- **No está adaptado a VeriFactu ni a TicketBAI.** Las facturas van numeradas sin huecos y se corrigen con rectificativas, pero no se registran en Hacienda. Consulta con tu asesoría antes de usarlo para facturar en España.
+- **No se conecta por API con los canales.** iCal solo lleva fechas ocupadas, no precios, y los canales lo leen cada cierto tiempo: entre dos lecturas puede entrar una reserva doble.
+- Los textos del hotel (descripción, habitaciones, extras) se escriben en un solo idioma.
+
+## Tecnología
+
+Java 21, Spring Boot 4, PostgreSQL y Angular 22. [docs/arquitectura.md](docs/arquitectura.md) explica cómo está organizado y por qué.
+
+## Contribuir
+
+Lee [CONTRIBUTING.md](CONTRIBUTING.md). Las vulnerabilidades se comunican en privado: [SECURITY.md](SECURITY.md).
+
+Licencia [Apache 2.0](LICENSE).
 
 ---
 
-## 📖 Descripción general
-
-Esta API ofrece los endpoints básicos para:
-
-- **CRUD** completo de usuarios, habitaciones, reservas y servicios.  
-- Gestión de disponibilidad y asignación de servicios extra a reservas y habitaciones.  
-- Roles de usuario (ADMIN, RECEPTIONIST, CLIENT) preparados para incorporar JWT y control de acceso en futuras versiones.
-
-El objetivo es demostrar:
-- Mi capacidad para diseñar y construir una API REST sólida con Spring Boot.  
-- Buenas prácticas en manejo de transacciones, seguridad y despliegue en contenedores Docker.  
-
----
-
-## ✨ Características principales
-
-- **Gestión de Usuarios**: creación, lectura, actualización y borrado de usuarios.  
-- **Gestión de Habitaciones**: tipos, precios, capacidad y disponibilidad.  
-- **Reservas**: creación de reservas con fecha de entrada/salida y asignación de habitación.  
-- **Servicios Extra**: definición y asociación dinámica de servicios (WiFi, desayuno, parking…).  
-- **Roles y Seguridad**: estructura preparada para JWT y control de accesos según rol.  
-- **Docker**: multi-stage build para compilar y empaquetar la aplicación en una imagen ligera.
-
----
-
-## 🛠 Tecnologías utilizadas
-
-- **Lenguaje**: Java 21  
-- **Framework**: Spring Boot 3.x (Web, Data JPA, Security)  
-- **Persistencia**: Hibernate / JPA + PostgreSQL (Supabase + PgBouncer)  
-- **Build & Dependencias**: Maven  
-- **Contenedores**: Docker (multi-stage builds)  
-- **Control de versiones**: Git / GitHub
-
----
-
-## 🚀 Instalación y uso
-
-1. **Clona el repositorio**  
-   ```bash
-   git clone https://github.com/tu-usuario/reservashotel.git
-   cd reservashotel
-
-2. **Configura la conexión a BD**
-Edita src/main/resources/application.properties con tu URL de Supabase y credenciales:
-   ```bash
-      properties
-      Copy
-      Edit
-      spring.datasource.url=jdbc:postgresql://<host>:<puerto>/<db>?sslmode=require
-      spring.datasource.username=<usuario>
-      spring.datasource.password=<contraseña>
-   
-3. **Construye y etiqueta la imagen Docker**
-   ```bash
-   docker build -t reservashotel .
-   
-4. **Ejecuta el contenedor**
-      ```bash
-   docker run -d -p 9525:9525 --name rhotel reservashotel
-
-5. **Prueba los endpoints**
-   
-   GET /user
-   
-   POST /user
-   
-   PUT /user/{id}
-   
-   DELETE /user/{id}
-   
-   De igual forma para /rooms, /bookings, /services, etc.
-
-
-
-
-
-
-
+**In English:** ReservaHotel is an open-source hotel management system: a booking website for guests plus front desk, room planner, housekeeping, rates, invoicing and reports for staff. It runs several hotels from one installation, in English and Spanish. Copy `.env.example` to `.env`, set the passwords, and run `docker compose up --build`.

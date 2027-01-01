@@ -1,5 +1,6 @@
 package com.csaralameda.reservashotel.demo;
 
+import com.csaralameda.reservashotel.billing.InvoiceService;
 import com.csaralameda.reservashotel.booking.*;
 import com.csaralameda.reservashotel.common.ApiException;
 import com.csaralameda.reservashotel.extra.Extra;
@@ -27,13 +28,19 @@ import java.util.*;
 @RequiredArgsConstructor
 public class DemoData {
 
+    /** Country, first names and surnames; each list is combined with itself to make different people. */
     private static final String[][] GUESTS = {
-            {"Lucía", "Herrero Campos", "ES"}, {"Mateo", "Ferrer Vidal", "ES"}, {"Carmen", "Ibáñez Soto", "ES"}, {"Hugo", "Navarro Gil", "ES"},
-            {"Sophie", "Laurent", "FR"}, {"Julien", "Moreau", "FR"}, {"Emma", "Whitfield", "GB"}, {"Oliver", "Hartley", "GB"},
-            {"Anna", "Lindqvist", "SE"}, {"Lars", "Bergmann", "DE"}, {"Greta", "Hoffmann", "DE"}, {"Giulia", "Romano", "IT"},
-            {"Marco", "De Santis", "IT"}, {"Inês", "Carvalho", "PT"}, {"Tiago", "Almeida", "PT"}, {"Nora", "van Dijk", "NL"},
-            {"Pieter", "Jansen", "NL"}, {"Valeria", "Montes Rey", "MX"}, {"Diego", "Salinas Cruz", "MX"}, {"Aoife", "Brennan", "IE"},
-            {"Marta", "Quintana León", "ES"}, {"Álvaro", "Pons Serra", "ES"}, {"Irene", "Castaño Rubio", "ES"}, {"Kenji", "Watanabe", "JP"}};
+            {"ES", "Lucía,Mateo,Carmen,Hugo,Marta,Álvaro,Irene,Pablo", "Herrero Campos,Ferrer Vidal,Ibáñez Soto,Navarro Gil,Quintana León,Pons Serra,Castaño Rubio,Bermejo Lara"},
+            {"FR", "Sophie,Julien,Camille,Antoine,Élise", "Laurent,Moreau,Garnier,Chevalier,Roux"},
+            {"GB", "Emma,Oliver,Harriet,Callum,Imogen", "Whitfield,Hartley,Pemberton,Ashworth,Langley"},
+            {"DE", "Lars,Greta,Jonas,Annika", "Bergmann,Hoffmann,Vogel,Lindner"},
+            {"IT", "Giulia,Marco,Chiara,Lorenzo", "Romano,De Santis,Ferrara,Galli"},
+            {"PT", "Inês,Tiago,Beatriz", "Carvalho,Almeida,Teixeira"},
+            {"NL", "Nora,Pieter,Sanne", "van Dijk,Jansen,de Boer"},
+            {"SE", "Anna,Elias", "Lindqvist,Nyström"},
+            {"MX", "Valeria,Diego,Ximena", "Montes Rey,Salinas Cruz,Arriaga Luna"},
+            {"IE", "Aoife,Cormac", "Brennan,Gallagher"},
+            {"JP", "Kenji,Haruka", "Watanabe,Fujimoto"}};
 
     private static final BookingSource[] SOURCES = {BookingSource.WEBSITE, BookingSource.WEBSITE, BookingSource.WEBSITE, BookingSource.BOOKING_COM,
             BookingSource.BOOKING_COM, BookingSource.PHONE, BookingSource.EXPEDIA, BookingSource.DIRECT, BookingSource.AGENCY};
@@ -45,6 +52,7 @@ public class DemoData {
     private final RateRuleRepository rates;
     private final ExtraRepository extras;
     private final BookingService bookings;
+    private final InvoiceService invoices;
 
     @Transactional
     public void load() {
@@ -93,17 +101,23 @@ public class DemoData {
 
         List<Guest> people = new ArrayList<>();
         for (String[] g : GUESTS) {
-            Guest guest = new Guest();
-            guest.setPropertyId(pid);
-            guest.setFirstName(g[0]);
-            guest.setLastName(g[1]);
-            guest.setNationality(g[2]);
-            guest.setCountry(g[2]);
-            guest.setEmail("guest" + (people.size() + 1) + "@example.com");
-            guest.setPhone("+34 600 000 0" + (10 + people.size()));
-            guest.setVip(people.size() % 9 == 0);
-            people.add(guest);
+            String[] first = g[1].split(",");
+            String[] last = g[2].split(",");
+            for (int i = 0; i < first.length * 3; i++) {
+                Guest guest = new Guest();
+                guest.setPropertyId(pid);
+                guest.setFirstName(first[i % first.length]);
+                guest.setLastName(last[(i + i / first.length) % last.length]);
+                guest.setNationality(g[0]);
+                guest.setCountry(g[0]);
+                guest.setEmail("guest" + (people.size() + 1) + "@example.com");
+                guest.setPhone("+34 600 000 " + (100 + people.size()));
+                guest.setVip(people.size() % 17 == 0);
+                people.add(guest);
+            }
         }
+        Map<Guest, LocalDate> lastStay = new HashMap<>();
+        List<Booking> finished = new ArrayList<>();
 
         int created = 0;
         for (Room room : all) {
@@ -119,21 +133,31 @@ public class DemoData {
                 int capacity = room.getRoomType().getCapacity();
                 int adults = Math.min(capacity, 1 + random.nextInt(2));
                 int children = capacity > 2 && random.nextInt(4) == 0 ? 1 : 0;
-                Guest guest = people.get(random.nextInt(people.size()));
+                Guest guest = pick(people, lastStay, day, random);
                 List<Long> picks = random.nextInt(3) == 0 ? List.of() : random.nextInt(3) == 0 ? List.of(breakfast.getId(), parking.getId()) : List.of(breakfast.getId());
-                boolean pending = day.isAfter(today.plusDays(2)) && random.nextInt(7) == 0;
+                boolean pending = day.isAfter(today.plusDays(2)) && random.nextInt(12) == 0;
                 try {
                     Booking b = bookings.create(pid, new BookingService.NewBooking(null, room.getId(), guest, day, day.plusDays(nights), adults, children,
                             pending ? BookingStatus.PENDING : BookingStatus.CONFIRMED, SOURCES[random.nextInt(SOURCES.length)], picks, null,
-                            random.nextInt(8) == 0 ? "Llegaremos después de las 22:00" : null, null, "ES".equals(guest.getCountry()) ? "es" : "en", false));
+                            random.nextInt(8) == 0 ? "Llegaremos después de las 22:00" : null, null, "ES".equals(guest.getCountry()) ? "es" : "en", false, false));
                     age(pid, b, p, today, random);
                     created++;
+                    lastStay.merge(guest, b.getCheckIn(), (x, y) -> x.isAfter(y) ? x : y);
+                    if (b.getStatus() == BookingStatus.CHECKED_OUT) {
+                        finished.add(b);
+                    }
                 } catch (ApiException e) {
                     log.debug("Skipped a sample booking: {}", e.getMessage());
                 }
                 day = day.plusDays(nights);
             }
         }
+
+        finished.stream().sorted(Comparator.comparing(Booking::getCheckOut).reversed()).limit(9).forEach(b -> {
+            b.getGuest().setDocumentType("PASSPORT");
+            b.getGuest().setDocumentNumber("X" + (1000000 + random.nextInt(8999999)));
+            invoices.issue(pid, b.getId(), new InvoiceService.Customer(null, null, null));
+        });
 
         for (int i : new int[]{1, 9, 15}) {
             all.get(i).setHousekeeping(i == 9 ? Housekeeping.CLEANING : Housekeeping.DIRTY);
@@ -149,6 +173,15 @@ public class DemoData {
             blocks.save(block);
         });
         log.info("Demo hotel ready with {} rooms and {} bookings", all.size(), created);
+    }
+
+    /** Someone without another stay close to that day: nobody sleeps in two rooms on the same night. */
+    private Guest pick(List<Guest> people, Map<Guest, LocalDate> lastStay, LocalDate day, Random random) {
+        Guest guest;
+        do {
+            guest = people.get(random.nextInt(people.size()));
+        } while (lastStay.containsKey(guest) && Math.abs(ChronoUnit.DAYS.between(lastStay.get(guest), day)) < 14);
+        return guest;
     }
 
     /** Takes a sample booking to the state it would have today. */

@@ -41,7 +41,7 @@ public class BookingService {
 
     public record NewBooking(Long roomTypeId, Long roomId, Guest guest, LocalDate checkIn, LocalDate checkOut, int adults, int children,
                              BookingStatus status, BookingSource source, List<Long> extraIds, BigDecimal nightlyPrice,
-                             String specialRequests, String notes, String language, boolean enforceRestrictions) {
+                             String specialRequests, String notes, String language, boolean enforceRestrictions, boolean emailGuest) {
     }
 
     public record Change(Long roomId, LocalDate checkIn, LocalDate checkOut, int adults, int children, BookingSource source,
@@ -94,7 +94,9 @@ public class BookingService {
         }
         bookings.saveAndFlush(b);
         audit.record(propertyId, "BOOKING", b.getId(), "CREATED", "Room " + room.getNumber() + ", " + b.getCheckIn() + " / " + b.getCheckOut());
-        notify(b, b.getStatus() == BookingStatus.PENDING ? BookingNotification.Kind.RECEIVED : BookingNotification.Kind.CONFIRMED);
+        if (cmd.emailGuest()) {
+            notify(b, b.getStatus() == BookingStatus.PENDING ? BookingNotification.Kind.RECEIVED : BookingNotification.Kind.CONFIRMED);
+        }
         return b;
     }
 

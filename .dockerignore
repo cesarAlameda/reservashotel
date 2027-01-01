@@ -1,0 +1,9 @@
+.git
+.github
+docs
+**/node_modules
+**/dist
+**/.angular
+**/target
+.env
+backend/src/main/resources/static
