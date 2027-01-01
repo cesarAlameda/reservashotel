@@ -21,7 +21,7 @@ curl -X POST https://reservas.mihotel.es/api/v1/intake/bookings \
   -d '{"reference":"A-1042","firstName":"Ana","lastName":"Ejemplo","checkIn":"2027-05-10","checkOut":"2027-05-12","adults":2,"roomType":"Doble","total":180.00}'
 ```
 
-| Campo | |
+| Campo | Uso |
 | --- | --- |
 | `reference`, `firstName`, `lastName`, `checkIn`, `checkOut` | Obligatorios. Fechas `AAAA-MM-DD` |
 | `roomType` o `roomTypeId` | Uno de los dos. El nombre, tal como está en el hotel |
@@ -34,7 +34,7 @@ La respuesta es `201` si es nueva y `200` si ya existía, con el código, la hab
 
 Otras operaciones:
 
-| | |
+| Petición | Resultado |
 | --- | --- |
 | `GET /api/v1/intake/room-types` | Tipos de habitación |
 | `GET /api/v1/intake/availability?checkIn=…&checkOut=…&people=2` | Habitaciones libres y precio |

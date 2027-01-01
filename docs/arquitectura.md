@@ -2,7 +2,7 @@
 
 Un servidor y sus clientes. El servidor ofrece la API y también las pantallas; solo necesita aparte PostgreSQL. El cliente es un navegador o la aplicación de escritorio, que abre esas mismas pantallas.
 
-```
+```text
 frontend/src/app
   core/     sesión, llamadas a la API, fechas, dinero, traducciones
   ui/       piezas compartidas: calendario, diálogos, iconos
@@ -17,6 +17,10 @@ backend/src/main/java/…/reservashotel
   publicapi/     lo que puede usar quien no ha entrado
   channel/       calendarios iCal
   report/        panel del día, planning e informes
+  media/         fotos del hotel y de las habitaciones
+  notification/  correos a los huéspedes
+  demo/          primer usuario y hotel de ejemplo
+  config/ common/   seguridad, ajustes y utilidades compartidas
 desktop/         cliente de escritorio (Electron)
 ```
 

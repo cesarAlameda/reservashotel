@@ -1,6 +1,18 @@
 # Instalación
 
-ReservaHotel es un servidor al que se conectan los equipos del hotel. Elija dónde ponerlo:
+ReservaHotel es un servidor al que se conectan los equipos del hotel.
+
+- [Dónde instalar el servidor](#dónde-instalar-el-servidor)
+- [El servidor, con Docker](#el-servidor-con-docker)
+- [Conectar los equipos](#conectar-los-equipos)
+- [Variables](#variables)
+- [Antes de abrirlo a internet](#antes-de-abrirlo-a-internet)
+- [Copias de seguridad](#copias-de-seguridad)
+- [Actualizar](#actualizar)
+- [Permisos](#permisos)
+- [Desarrollo](#desarrollo)
+
+## Dónde instalar el servidor
 
 | | En la red del hotel | En un servidor remoto |
 | --- | --- | --- |
@@ -58,7 +70,10 @@ Queda en `desktop/dist`. En GitHub, el flujo «Desktop installers» crea los de 
 | `MAIL_ENABLED`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_AUTH`, `MAIL_STARTTLS`, `MAIL_FROM` | desactivado | Correo de confirmación y cancelación |
 | `DEMO_DATA` | `false` | Hotel inventado, solo si no hay ninguno |
 | `CORS_ORIGINS` | vacío | Otros orígenes que pueden llamar a la API, separados por comas |
+| `HTTP_PORT` | `9525` | Puerto en el que se publica la aplicación con Docker Compose |
 | `PORT` | `9525` | Puerto de la aplicación fuera de Docker |
+
+`compose.yaml` no transmite `CORS_ORIGINS`: para usarla con Docker Compose, añádala a `environment` en el servicio `app`. `DATABASE_URL` y `DATABASE_USERNAME` ya están fijadas ahí.
 
 Para ver los correos sin enviarlos, ponga `MAIL_ENABLED=true`, arranque con `docker compose --profile mail up` y abra <http://localhost:8025>.
 
@@ -105,22 +120,22 @@ Desde la versión anterior a la 1.0 no hay conversión: use una base de datos nu
 
 ## Permisos
 
-| | Limpieza | Recepción | Gerencia | Administración |
+| Acción | Limpieza | Recepción | Gerencia | Administración |
 | --- | :-: | :-: | :-: | :-: |
-| Estado de limpieza | ✓ | ✓ | ✓ | ✓ |
-| Reservas, huéspedes, cobros, emitir facturas | | ✓ | ✓ | ✓ |
-| Tarifas, informes, habitaciones, ajustes | | | ✓ | ✓ |
-| Importar archivos, claves de la API | | | ✓ | ✓ |
-| Rectificar facturas, borrar datos personales | | | ✓ | ✓ |
-| Crear hoteles y usuarios | | | | ✓ |
+| Estado de limpieza | Sí | Sí | Sí | Sí |
+| Reservas, huéspedes, cobros, emitir facturas | No | Sí | Sí | Sí |
+| Tarifas, informes, habitaciones, ajustes | No | No | Sí | Sí |
+| Importar archivos, claves de la API | No | No | Sí | Sí |
+| Rectificar facturas, borrar datos personales | No | No | Sí | Sí |
+| Crear hoteles y usuarios | No | No | No | Sí |
 
 Salvo administración, cada usuario solo ve los hoteles que tiene asignados.
 
-## Recibir reservas de otros sitios
-
-Vea [integraciones.md](integraciones.md).
+Para configurar la entrada de reservas, vea [Recibir reservas de otros sitios](integraciones.md).
 
 ## Desarrollo
+
+Requiere Java 21, Maven 3.9, Node 22 y PostgreSQL 14 o posterior.
 
 Cree una base de datos `reservashotel` con usuario y contraseña `reservashotel`, y arranque el servidor:
 

@@ -1,7 +1,13 @@
 # Seguridad
 
-Si encuentras una vulnerabilidad, no abras una incidencia pública. Usa **Security → Report a vulnerability** en este repositorio para avisar en privado, con los pasos para reproducirla y sin datos reales de huéspedes.
+## Comunicar una vulnerabilidad
+
+No abra una incidencia pública. Use **Security > Report a vulnerability** en este repositorio para avisar en privado. Incluya los pasos para reproducirla y no adjunte datos reales de huéspedes.
+
+## Versiones con soporte
 
 Solo la última versión recibe correcciones de seguridad.
 
-Para quien instala la aplicación: [docs/instalacion.md](docs/instalacion.md#antes-de-abrirlo-al-público) tiene la lista de lo que hay que revisar antes de abrirla al público.
+## Instalaciones propias
+
+Antes de hacer accesible una instalación desde internet, revise la [lista de comprobación](docs/instalacion.md#antes-de-abrirlo-a-internet) de la guía de instalación.

@@ -1,26 +1,34 @@
 # Cómo contribuir
 
-Gracias por echar una mano. Para un cambio grande, abre antes una propuesta y lo hablamos.
+Las contribuciones son bienvenidas. Para un cambio grande, abra antes una [propuesta](https://github.com/cesarAlameda/reservashotel/issues/new/choose) para acordar el enfoque.
 
 ## Preparar el entorno
 
-Necesitas Java 21, Maven 3.9, Node 22 y PostgreSQL 14 o posterior. Los pasos están en [docs/instalacion.md](docs/instalacion.md#desarrollo).
+Requiere Java 21, Maven 3.9, Node 22 y PostgreSQL 14 o posterior. Los pasos están en la [guía de instalación](docs/instalacion.md#desarrollo).
 
 ## Antes de enviar un cambio
+
+Ejecute las comprobaciones de las partes que haya tocado, desde la raíz del repositorio. Son las mismas que hace la integración continua.
+
+Servidor:
 
 ```bash
 cd backend && mvn verify
 ```
 
+Interfaz, tras instalar las dependencias con `npm ci`:
+
 ```bash
 cd frontend && npm run i18n && npm test && npm run build
 ```
+
+Cliente de escritorio:
 
 ```bash
 cd desktop && npm test
 ```
 
-Las pruebas del servidor usan un PostgreSQL real que se descarga y arranca solo; no hace falta Docker.
+Las pruebas del servidor descargan y arrancan su propio PostgreSQL; no necesitan Docker ni una base de datos instalada.
 
 ## Reglas del código
 
@@ -30,4 +38,6 @@ Las pruebas del servidor usan un PostgreSQL real que se descarga y arranca solo;
 - Las migraciones publicadas no se editan: se añade otra.
 - Un permiso nuevo se añade también a la tabla de `SecurityTest`.
 
-Al contribuir aceptas que tu aportación se publique con la licencia Apache 2.0 del proyecto.
+## Licencia
+
+Al contribuir, acepta que su aportación se publique con la licencia [Apache 2.0](LICENSE) del proyecto.

@@ -1,85 +1,109 @@
 # ReservaHotel
 
-El programa de gestión interna del hotel, libre y sin comisiones. Las reservas se hacen en otra parte (Booking.com, Airbnb, una agencia, el teléfono o la web del hotel); aquí se registran, se les asigna habitación y se gestionan hasta la salida y la factura.
+Programa de gestión interna para hoteles, de código abierto. Las reservas se hacen en otros sitios (Booking.com, Airbnb, una agencia, el teléfono o la web del hotel); ReservaHotel las registra, les asigna habitación y las gestiona hasta la salida y la factura.
 
-![Panel del día: cada habitación, planta por planta](docs/img/hoy.png)
+![Panel del día: estado de cada habitación, por plantas](docs/img/hoy.png)
 
-## Dos partes
+[Funcionalidades](#funcionalidades) · [Entrada de reservas](#entrada-de-reservas) · [Inicio rápido](#inicio-rápido) · [Limitaciones](#limitaciones) · [Arquitectura](#arquitectura) · [Documentación](#documentación) · [In English](#in-english)
 
-- **Servidor.** Guarda los datos del hotel. Puede estar en un ordenador del propio hotel, y entonces funciona sin internet, o en un servidor remoto.
-- **Cliente.** El navegador de cualquier ordenador, tableta o móvil, o la [aplicación de escritorio](docs/instalacion.md#aplicación-de-escritorio) para Windows, macOS y Linux. Admite dos direcciones: si la de la red local no responde, usa la otra.
+## Funcionalidades
 
-## Cómo entran las reservas
-
-| Vía | Qué trae |
+| Área | Qué permite |
 | --- | --- |
-| **Alta manual** | Lo que anote recepción: teléfono, mostrador o correo |
-| **API** | La reserva completa, al momento, desde otro programa |
-| **Archivo CSV o Excel** | Las listas que exportan los canales u otro programa, con vista previa |
-| **Calendario iCal** | Solo las fechas; el nombre y el precio se completan a mano |
+| **Hoy** | Ver el estado de cada habitación, las llegadas, las salidas, los pagos pendientes y la limpieza |
+| **Planning** | Consultar todas las habitaciones y días, y arrastrar una reserva para cambiarla de fecha o de habitación |
+| **Reservas** | Llevar la cuenta de cada estancia: noches, extras, cobros, devoluciones y factura en PDF |
+| **Huéspedes** | Guardar historial, documento y preferencias, y exportar o borrar sus datos |
+| **Limpieza** | Actualizar el estado de las habitaciones desde el móvil, sin acceso a nada más |
+| **Dirección** | Gestionar tarifas y varios hoteles, con permisos por puesto, y consultar ocupación, ADR, RevPAR y ventas por canal |
 
-Cada reserva conserva su canal y su referencia de origen, así que enviarla dos veces no la duplica. Si no queda habitación, se rechaza y quien la envía recibe el error. Los detalles están en [docs/integraciones.md](docs/integraciones.md).
-
-![Importar un archivo: qué entraría y qué no](docs/img/entradas.png)
-
-## Qué se gestiona
-
-- **Hoy:** el estado de cada habitación por plantas, quién llega, quién sale, quién debe y qué falta por limpiar.
-- **Planning:** todas las habitaciones y días. Una reserva se arrastra para cambiarla de fecha o de habitación.
-- **Cuenta de cada reserva:** noches, extras, cobros, devoluciones y factura en PDF.
-- **Huéspedes:** historial, documento, preferencias, y exportación o borrado de sus datos.
-- **Limpieza:** una pantalla para el móvil, sin acceso a nada más.
-- **Dirección:** tarifas, ocupación, ADR, RevPAR, ventas por canal y varios hoteles con permisos por puesto.
-
-La base de datos impide asignar dos veces la misma habitación, aunque lleguen muchas reservas a la vez. Interfaz en español e inglés, con turno de noche en oscuro.
+La base de datos impide asignar dos veces la misma habitación, aunque lleguen varias reservas a la vez. La interfaz está en español e inglés y tiene un modo oscuro para el turno de noche.
 
 | Planning | Cuenta de una reserva |
 | --- | --- |
-| ![Planning](docs/img/planning.png) | ![Cuenta](docs/img/reserva.png) |
+| ![Planning de habitaciones por días](docs/img/planning.png) | ![Cuenta de una reserva con noches, extras y cobros](docs/img/reserva.png) |
 
-Incluye una **web de reservas para huéspedes**, opcional y apagada. Se enciende en Ajustes.
+Incluye también una web de reservas para huéspedes, opcional y desactivada por defecto. Se activa en Ajustes.
 
-## Probarlo
+## Entrada de reservas
 
-Necesitas Docker.
+| Vía | Qué aporta |
+| --- | --- |
+| **Alta manual** | Lo que anota recepción por teléfono, correo o en el mostrador |
+| **API** | La reserva completa, al momento, desde otro programa |
+| **Archivo CSV o Excel** | Los listados que exportan los canales u otro programa, con vista previa |
+| **Calendario iCal** | Solo las fechas; el nombre y el precio se completan a mano |
 
-```bash
-cp .env.example .env
-```
+Cada reserva recibida conserva su canal y su referencia de origen, así que enviarla dos veces no la duplica. Si no queda habitación, se rechaza y quien la envía recibe el error. Los detalles están en [Recibir reservas de otros sitios](docs/integraciones.md).
 
-En `.env`, pon valores a `DATABASE_PASSWORD` y `ADMIN_PASSWORD` (10 caracteres o más) y cambia `DEMO_DATA` a `true` para cargar un hotel inventado.
+![Vista previa de una importación, con las reservas que entrarían y las que no](docs/img/entradas.png)
 
-```bash
-docker compose up --build
-```
+## Inicio rápido
 
-- Gestión: <http://localhost:9525/app>, con `admin@example.com` y tu contraseña
-- Documentación de la API: <http://localhost:9525/swagger-ui.html>
+Requiere Docker con Compose.
 
-Para usarlo con un hotel real, sigue [la guía de instalación](docs/instalacion.md).
+1. Cree el archivo de configuración:
 
-## Lo que aún no hace
+   ```bash
+   cp .env.example .env
+   ```
 
-Conviene saberlo antes de elegirlo:
+2. En `.env`, asigne un valor a `DATABASE_PASSWORD` y a `ADMIN_PASSWORD`, esta última de 10 caracteres o más. Cambie `DEMO_DATA` a `true` para cargar un hotel ficticio.
 
-- **No cobra con tarjeta en línea.** El huésped paga en el hotel; los cobros se apuntan a mano.
-- **No envía los partes de viajeros** a SES.HOSPEDAJES ni a Mossos o Ertzaintza. Sí guarda el documento de quien reserva.
-- **No está adaptado a VeriFactu ni a TicketBAI.** Las facturas van numeradas sin huecos y se corrigen con rectificativas, pero no se registran en Hacienda. Consulta con tu asesoría antes de usarlo para facturar en España.
-- **No se conecta directamente con la API de Booking.com, Expedia o Airbnb.** Esas conexiones exigen ser socio certificado de cada uno. Hoy sus reservas entran por iCal, por archivo o a través de un gestor de canales que llame a la API de ReservaHotel.
-- **Una reserva rechazada por la API no aparece en el programa.** El error solo lo ve quien la envió.
-- **Los instaladores de escritorio no están firmados.** Windows y macOS avisan al abrirlos.
-- Los textos del hotel (descripción, habitaciones, extras) se escriben en un solo idioma.
+3. Construya y arranque la aplicación:
 
-## Tecnología
+   ```bash
+   docker compose up --build
+   ```
 
-Java 21, Spring Boot 4, PostgreSQL y Angular 22. [docs/arquitectura.md](docs/arquitectura.md) explica cómo está organizado y por qué.
+| Dirección | Contenido |
+| --- | --- |
+| <http://localhost:9525/app> | Gestión. Usuario `admin@example.com` y la contraseña elegida |
+| <http://localhost:9525/swagger-ui.html> | Documentación interactiva de la API |
 
-## Contribuir
+Para usarlo en un hotel real, siga la [guía de instalación](docs/instalacion.md).
 
-Lee [CONTRIBUTING.md](CONTRIBUTING.md). Las vulnerabilidades se comunican en privado: [SECURITY.md](SECURITY.md).
+## Limitaciones
 
-Licencia [Apache 2.0](LICENSE).
+Conviene conocerlas antes de elegirlo:
 
----
+- **Pagos.** No cobra con tarjeta en línea. El huésped paga en el hotel y los cobros se anotan a mano.
+- **Partes de viajeros.** No los envía a SES.HOSPEDAJES, Mossos ni Ertzaintza. Sí guarda el documento de quien reserva.
+- **Facturación en España.** No está adaptado a VeriFactu ni a TicketBAI. Las facturas se numeran sin huecos y se corrigen con rectificativas, pero no se registran en Hacienda. Consulte con una asesoría antes de facturar con él.
+- **Canales.** No se conecta directamente con las API de Booking.com, Expedia o Airbnb, que exigen ser socio certificado. Sus reservas entran por iCal, por archivo o mediante un gestor de canales que llame a la API de ReservaHotel.
+- **Reservas rechazadas por la API.** No aparecen en el programa. Solo ve el error quien las envió.
+- **Instaladores de escritorio.** No están firmados, por lo que Windows y macOS muestran un aviso al abrirlos.
+- **Textos del hotel.** La descripción, las habitaciones y los extras se escriben en un solo idioma.
 
-**In English:** ReservaHotel is an open-source property management system for hotels. Bookings are made elsewhere and arrive by API, CSV or Excel file, iCal or by hand; staff then run them from arrival to invoice. The server can sit on the hotel's own network and work without internet, and staff use a browser or the desktop client. Copy `.env.example` to `.env`, set the passwords, and run `docker compose up --build`.
+## Arquitectura
+
+- **Servidor.** Guarda los datos y sirve la API y la interfaz. Puede estar en un ordenador del hotel, y entonces funciona sin internet, o en un servidor remoto.
+- **Cliente.** Un navegador en cualquier ordenador, tableta o móvil, o la [aplicación de escritorio](docs/instalacion.md#aplicación-de-escritorio) para Windows, macOS y Linux. Esta admite una segunda dirección, que usa cuando la primera no responde.
+
+| Carpeta | Contenido | Tecnologías |
+| --- | --- | --- |
+| `backend/` | API, reglas de negocio y base de datos | Java 21, Spring Boot 4, PostgreSQL, Flyway |
+| `frontend/` | Aplicación de gestión y web para huéspedes | Angular 22, TypeScript |
+| `desktop/` | Cliente de escritorio | Electron |
+| `docs/` | Guías y capturas | |
+
+## Documentación
+
+| Documento | Contenido |
+| --- | --- |
+| [Instalación](docs/instalacion.md) | Puesta en marcha, variables, copias de seguridad, permisos y entorno de desarrollo |
+| [Integraciones](docs/integraciones.md) | API de entrada, archivos CSV y Excel, y calendarios iCal |
+| [Arquitectura](docs/arquitectura.md) | Organización del código y decisiones de diseño |
+| [Cambios](CHANGELOG.md) | Novedades de cada versión |
+| [Contribuir](CONTRIBUTING.md) | Entorno, comprobaciones y reglas del código |
+| [Seguridad](SECURITY.md) | Cómo comunicar una vulnerabilidad en privado |
+
+## Licencia
+
+[Apache 2.0](LICENSE).
+
+## In English
+
+ReservaHotel is an open-source property management system for hotels. Bookings are made elsewhere and arrive by API, CSV or Excel file, iCal or by hand; staff then manage them from arrival to invoice. The server can run on the hotel's own network and work without internet, and staff use a browser or the desktop client. The interface is available in English; the documentation is in Spanish.
+
+To try it, copy `.env.example` to `.env`, set `DATABASE_PASSWORD` and `ADMIN_PASSWORD`, set `DEMO_DATA=true` to load sample data, and run `docker compose up --build`. Then open <http://localhost:9525/app>.
