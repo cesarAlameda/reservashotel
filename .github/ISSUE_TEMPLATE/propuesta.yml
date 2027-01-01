@@ -1,0 +1,12 @@
+name: Propuesta
+description: Algo que tu hotel necesita y no está
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: Qué situación quieres resolver
+      description: Cuéntala como ocurre en recepción, antes que la solución.
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Cómo lo haces ahora

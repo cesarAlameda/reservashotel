@@ -1,0 +1,54 @@
+name: reservahotel
+
+services:
+  app:
+    build: .
+    image: reservahotel
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-9525}:9525"
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/reservahotel
+      DATABASE_USERNAME: reservahotel
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Copy .env.example to .env and set DATABASE_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      DEMO_DATA: ${DEMO_DATA:-false}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:9525}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-mail}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_AUTH: ${MAIL_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-reservas@example.com}
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: reservahotel
+      POSTGRES_USER: reservahotel
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Copy .env.example to .env and set DATABASE_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reservahotel"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Catches every email so none reaches a real person: docker compose --profile mail up
+  mail:
+    image: axllent/mailpit:latest
+    profiles: [mail]
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  db:

@@ -1,20 +1,26 @@
-# Stage 1: Build con Maven + Eclipse Temurin JDK 21
-FROM maven:3.9.4-eclipse-temurin-21 AS builder
-WORKDIR /app
+# The web app, built once and served by the API itself
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
 
-# Copiamos pom y src
-COPY pom.xml .
-COPY src ./src
+FROM maven:3.9-eclipse-temurin-21 AS api
+WORKDIR /api
+COPY backend/pom.xml ./
+RUN mvn -q -B dependency:go-offline
+COPY backend/src ./src
+COPY --from=web /web/dist ./src/main/resources/static
+RUN mvn -q -B package -DskipTests
 
-# Compilamos sin tests, forzando UTF-8 para evitar MalformedInputException
-RUN mvn clean package -DskipTests -Dfile.encoding=UTF-8
-
-# Stage 2: Runtime con Eclipse Temurin JRE 21
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-
-# Copiamos el JAR generado
-COPY --from=builder /app/target/reservashotel-0.0.1-SNAPSHOT.jar app.jar
-
+RUN useradd --system --uid 10001 reservahotel
+COPY --from=api /api/target/reservashotel.jar app.jar
+USER reservahotel
 EXPOSE 9525
-ENTRYPOINT ["java","-jar","app.jar"]
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+  CMD curl -fsS "http://localhost:${PORT:-9525}/actuator/health/readiness" || exit 1
+ENTRYPOINT ["java", "-jar", "app.jar"]
