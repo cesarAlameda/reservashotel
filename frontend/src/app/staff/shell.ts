@@ -20,7 +20,7 @@ import { PasswordDialog } from './password-dialog';
     <div class="bar">
       <button class="icon-btn" (click)="menu.set(!menu())" [attr.aria-label]="'Menú' | t" [attr.aria-expanded]="menu()"><app-icon name="menu" /></button>
       <span class="brand">{{ session.property()?.name }}</span>
-      @if (session.isDesk()) { <button class="icon-btn" (click)="desk.seed.set({})" [attr.aria-label]="'Nueva reserva' | t"><app-icon name="plus" /></button> }
+      @if (session.isDesk() && session.propertyId()) { <button class="icon-btn" (click)="desk.seed.set({})" [attr.aria-label]="'Nueva reserva' | t"><app-icon name="plus" /></button> }
     </div>
     @if (menu()) { <div class="veil" (click)="menu.set(false)"></div> }
     <aside [class.open]="menu()">
@@ -30,32 +30,32 @@ import { PasswordDialog } from './password-dialog';
           @for (p of session.properties(); track p.id) { <option [ngValue]="p.id">{{ p.name }}</option> }
         </select>
       }
-      @if (session.isDesk()) { <button class="btn lamp" (click)="desk.seed.set({})"><app-icon name="plus" />{{ 'Nueva reserva' | t }}</button> }
+      @if (session.isDesk() && session.propertyId()) { <button class="btn primary" (click)="desk.seed.set({})">{{ 'Nueva reserva' | t }}</button> }
       <nav>
         @for (group of nav(); track $index) {
           <div>
             @for (i of group; track i.path) {
-              <a [routerLink]="i.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: i.path === '/app' }"><app-icon [name]="i.icon" />{{ i.label }}</a>
+              <a [routerLink]="i.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: i.path === '/app' }">{{ i.label }}</a>
             }
           </div>
         }
       </nav>
       <footer>
         <div class="who"><strong class="ellipsis">{{ session.user()?.fullName }}</strong><span>{{ session.user()!.role | label: 'role' }}</span></div>
-        <div class="row tools">
-          <button class="icon-btn" (click)="toggleTheme()" [attr.aria-label]="'Cambiar entre claro y oscuro' | t"><app-icon [name]="theme() === 'dark' ? 'sun' : 'moon'" /></button>
-          <button class="icon-btn lang" (click)="switchLang()" [attr.aria-label]="'Cambiar idioma' | t">{{ lang === 'es' ? 'EN' : 'ES' }}</button>
-          <button class="icon-btn" (click)="password.set(true)" [attr.aria-label]="'Cambiar contraseña' | t"><app-icon name="lock" /></button>
-          <button class="icon-btn" (click)="logout()" [attr.aria-label]="'Cerrar sesión' | t"><app-icon name="logout" /></button>
+        <div class="tools">
+          <button class="link" (click)="password.set(true)">{{ 'Cambiar contraseña' | t }}</button>
+          <button class="link" (click)="switchLang()">{{ lang === 'es' ? 'English' : 'Español' }}</button>
+          <button class="link" (click)="toggleTheme()">{{ (theme() === 'dark' ? 'Turno de día' : 'Turno de noche') | t }}</button>
+          <button class="link" (click)="logout()">{{ 'Cerrar sesión' | t }}</button>
         </div>
       </footer>
     </aside>
     <main>
       @if (session.propertyId()) { <router-outlet /> }
       @else if (session.isAdmin()) {
-        <div class="empty"><h1>{{ 'Crea tu primer hotel' | t }}</h1><p>{{ 'Empieza por los datos del hotel. Después añadirás las habitaciones y las tarifas.' | t }}</p><router-outlet /></div>
+        <div class="empty"><h1>{{ 'Registrar el primer hotel' | t }}</h1><p>{{ 'Indique los datos del hotel. Después podrá añadir las habitaciones y las tarifas.' | t }}</p><router-outlet /></div>
       } @else {
-        <div class="empty"><h1>{{ 'No tienes ningún hotel asignado' | t }}</h1><p>{{ 'Pide a administración que te dé acceso a un hotel.' | t }}</p></div>
+        <div class="empty"><h1>{{ 'Sin hotel asignado' | t }}</h1><p>{{ 'Solicite a administración el acceso a un hotel.' | t }}</p></div>
       }
     </main>
     @if (desk.bookingId(); as id) { <app-booking-drawer [id]="id" /> }
@@ -64,29 +64,25 @@ import { PasswordDialog } from './password-dialog';
     @if (desk.question(); as q) { <app-ask-dialog [q]="q" /> }
   `,
   styles: `
-    :host { display: grid; grid-template-columns: 246px minmax(0, 1fr); min-height: 100dvh; }
-    aside { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 18px; padding: 24px 14px 14px; background: var(--night); color: #dbe8eb; overflow-y: auto; }
-    .brand { font: 400 1.35rem/1.2 var(--display); color: #fff; padding: 0 10px; }
-    aside select { background: #1b4553; border-color: #2b5b6a; color: #fff; }
-    nav { display: grid; gap: 14px; flex: 1; align-content: start; }
-    nav div { display: grid; gap: 2px; }
-    nav div + div { border-top: 1px solid #24505e; padding-top: 14px; }
-    nav a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; color: #c3d6db; text-decoration: none; font-weight: 550; }
-    nav a:hover { background: #1b4553; color: #fff; }
-    nav a.on { background: #1f4e5d; color: #fff; }
-    nav a.on app-icon { color: var(--lamp); }
-    footer { border-top: 1px solid #24505e; padding-top: 12px; display: grid; gap: 6px; }
-    .who { display: grid; padding: 0 10px; font-size: 0.9rem; } .who span { color: #9db9c1; }
-    .tools { gap: 2px; } .tools .icon-btn { color: #b9ced4; } .tools .icon-btn:hover { background: #1b4553; color: #fff; } .lang { font: 650 0.85rem var(--body); }
+    :host { display: grid; grid-template-columns: 212px minmax(0, 1fr); min-height: 100dvh; }
+    aside { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 16px; padding: 28px 0 16px; border-right: 1px solid var(--ink); background: var(--bone); overflow-y: auto; }
+    .brand { font: 400 1.3rem/1.2 var(--display); }
+    aside > :is(.brand, select, .btn) { margin: 0 20px; } aside > select { width: auto; }
+    nav { flex: 1; } nav div { border-top: 1px solid var(--rule); padding: 8px 0; } nav div:first-child { border-top-color: var(--ink); }
+    nav a { display: block; padding: 6px 20px; text-decoration: none; font-weight: 500; }
+    nav a:hover { background: var(--stone); } nav a.on { background: var(--ink); color: var(--bone); }
+    footer { border-top: 1px solid var(--ink); padding: 12px 20px 0; display: grid; gap: 12px; font-size: 0.8rem; }
+    .who { display: grid; } .who span { color: var(--ink-2); }
+    .tools { display: grid; gap: 6px; justify-items: start; } .tools .link { font-size: 0.8rem; font-weight: 450; }
     .bar { display: none; }
     main { min-width: 0; }
-    main > .empty { padding-top: 8dvh; }
+    main > .empty { padding: 28px 32px; } main > .empty h1 { color: var(--ink); }
     @media (max-width: 980px) {
       :host { display: block; }
-      .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: var(--night); } .bar .icon-btn { color: #fff; } .bar .icon-btn:hover { background: #1b4553; } .bar .brand { font-size: 1.15rem; }
-      aside { position: fixed; z-index: 31; inset: 0 auto 0 0; width: 264px; transform: translateX(-102%); transition: transform 0.2s ease-out; visibility: hidden; }
+      .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; background: var(--bone); border-bottom: 1px solid var(--ink); } .bar .icon-btn { color: var(--ink); } .bar .brand { font-size: 1.1rem; }
+      aside { position: fixed; z-index: 31; inset: 0 auto 0 0; width: 264px; transform: translateX(-102%); transition: transform 0.16s ease-out; visibility: hidden; } nav a { padding: 10px 20px; } .tools { gap: 14px; }
       aside.open { transform: none; visibility: visible; }
-      .veil { position: fixed; inset: 0; z-index: 30; background: rgb(8 30 38 / 0.5); }
+      .veil { position: fixed; inset: 0; z-index: 30; background: rgb(28 26 23 / 0.45); }
     }
   `,
 })
@@ -103,29 +99,30 @@ export class Shell {
 
   nav = computed(() => {
     const s = this.session;
-    const cleaning = { path: '/app/limpieza', icon: 'broom', label: t('Limpieza') };
+    const cleaning = { path: '/app/limpieza', label: t('Limpieza') };
     if (!s.isDesk()) return [[cleaning]];
     const groups = [
       [
-        { path: '/app', icon: 'home', label: t('Hoy') },
-        { path: '/app/planning', icon: 'planning', label: t('Planning') },
-        { path: '/app/reservas', icon: 'list', label: t('Reservas') },
-        { path: '/app/huespedes', icon: 'users', label: t('Huéspedes') },
+        { path: '/app', label: t('Hoy') },
+        { path: '/app/planning', label: t('Planning') },
+        { path: '/app/reservas', label: t('Reservas') },
+        { path: '/app/huespedes', label: t('Huéspedes') },
         cleaning,
-        { path: '/app/facturas', icon: 'receipt', label: t('Facturas') },
+        { path: '/app/facturas', label: t('Facturas') },
       ],
     ];
     if (s.isManager())
       groups.push(
         [
-          { path: '/app/tarifas', icon: 'tag', label: t('Tarifas') },
-          { path: '/app/informes', icon: 'chart', label: t('Informes') },
+          { path: '/app/tarifas', label: t('Tarifas') },
+          { path: '/app/informes', label: t('Informes') },
         ],
         [
-          { path: '/app/habitaciones', icon: 'key', label: t('Habitaciones') },
-          { path: '/app/extras', icon: 'coffee', label: t('Extras') },
-          { path: '/app/ajustes', icon: 'settings', label: t('Ajustes') },
-          ...(s.isAdmin() ? [{ path: '/app/usuarios', icon: 'shield', label: t('Usuarios') }] : []),
+          { path: '/app/habitaciones', label: t('Habitaciones') },
+          { path: '/app/entradas', label: t('Entrada de reservas') },
+          { path: '/app/extras', label: t('Extras') },
+          { path: '/app/ajustes', label: t('Ajustes') },
+          ...(s.isAdmin() ? [{ path: '/app/usuarios', label: t('Usuarios') }] : []),
         ],
       );
     return groups;

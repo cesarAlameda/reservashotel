@@ -1,6 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api } from '../core/api';
+import { Api, calendarText } from '../core/api';
+import { copyText } from '../core/clipboard';
 import { MomentPipe, PeoplePipe } from '../core/dates';
 import { Desk } from '../core/desk';
 import { T, t } from '../core/i18n';
@@ -10,31 +11,30 @@ import { MoneyPipe } from '../core/money';
 import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
 import { PhotoField } from '../ui/photo-field';
-import { RoomArt } from '../ui/room-art';
 import { clean } from './guests';
 
 @Component({
   selector: 'app-rooms',
-  imports: [FormsModule, T, MoneyPipe, MomentPipe, PeoplePipe, Icon, Dialog, PhotoField, RoomArt],
+  imports: [FormsModule, T, MoneyPipe, MomentPipe, PeoplePipe, Icon, Dialog, PhotoField],
   template: `
     <div class="page">
       <header class="page-head"><div><h1>{{ 'Habitaciones' | t }}</h1><p>{{ 'Primero los tipos, que fijan el precio y la capacidad. Después, cada habitación con su número.' | t }}</p></div>
-        <div class="row wrap"><button class="btn" (click)="newType()"><app-icon name="plus" />{{ 'Añadir tipo' | t }}</button><button class="btn primary" [disabled]="!types.data()?.length" (click)="newRoom()"><app-icon name="plus" />{{ 'Añadir habitación' | t }}</button></div></header>
+        <div class="row wrap"><button class="btn" (click)="newType()">{{ 'Añadir tipo' | t }}</button><button class="btn primary" [disabled]="!types.data()?.length" (click)="newRoom()">{{ 'Añadir habitación' | t }}</button></div></header>
       @if (types.error()) { <p class="alert">{{ types.error() }}</p> }
       <div class="types">
-        @for (x of types.data(); track x.id; let i = $index) {
-          <section class="panel" [class.off]="!x.active">
-            <div class="art">@if (x.photoUrl) { <img [src]="x.photoUrl" alt="" /> } @else { <app-room-art [position]="i" /> }</div>
+        @for (x of types.data(); track x.id) {
+          <section [class.off]="!x.active">
+            @if (x.photoUrl) { <img [src]="x.photoUrl" alt="" /> }
             <div class="info">
               <div class="between"><h2>{{ x.name }}</h2><button class="icon-btn" (click)="type.set({ ...x })" [attr.aria-label]="'Editar {0}' | t: x.name"><app-icon name="edit" /></button></div>
-              <p class="muted">{{ x.basePrice | money }} {{ 'por noche' | t }}, {{ 'para {0}' | t: (x.capacity | people) }}@if (!x.active) { <b> {{ 'Desactivado' | t }}</b> }</p>
+              <p class="muted"><span class="num">{{ x.basePrice | money }}</span> {{ 'por noche' | t }}, {{ 'para {0}' | t: (x.capacity | people) }}@if (!x.active) { <b> {{ 'Desactivado' | t }}</b> }</p>
               <div class="keys">
                 @for (r of byType().get(x.id); track r.id) { <button class="tag" [class.out]="!r.active" (click)="room.set({ ...r })" [attr.aria-label]="'Editar la habitación {0}' | t: r.number">{{ r.number }}@if (r.icalImportUrl) { <app-icon name="sync" [size]="13" [class.bad]="r.icalError" /> }</button> }
                 <button class="add" (click)="newRoom(x.id)" [attr.aria-label]="'Añadir habitación' | t"><app-icon name="plus" [size]="15" /></button>
               </div>
             </div>
           </section>
-        } @empty { @if (types.data()) { <div class="panel empty"><h2>{{ 'Empieza por un tipo de habitación' | t }}</h2><p>{{ 'Por ejemplo, Doble, a 90 € la noche y para 2 personas.' | t }}</p><button class="btn primary" (click)="newType()">{{ 'Añadir tipo' | t }}</button></div> } }
+        } @empty { @if (types.data()) { <div class="panel empty"><h2>{{ 'Añada primero un tipo de habitación' | t }}</h2><p>{{ 'Por ejemplo, Doble, a 90 € la noche y para 2 personas.' | t }}</p><button class="btn primary" (click)="newType()">{{ 'Añadir tipo' | t }}</button></div> } }
       </div>
     </div>
     @if (type(); as x) {
@@ -68,10 +68,10 @@ import { clean } from './guests';
             </div>
             <section class="sync">
               <h2>{{ 'Booking.com, Airbnb y otros canales' | t }}</h2>
-              @if (r.id) { <div class="field">{{ 'Calendario para dar al canal' | t }}<div class="row"><input readonly [value]="feed(r)" (focus)="$any($event.target).select()" [attr.aria-label]="'Calendario para dar al canal' | t" /><button type="button" class="btn" (click)="copy(feed(r))" [attr.aria-label]="'Copiar' | t"><app-icon name="copy" /></button></div><small>{{ 'Contiene las fechas ocupadas, sin datos de huéspedes. No lo publiques.' | t }}</small></div> }
-              <label class="field">{{ 'Calendario iCal que te da el canal' | t }}<input name="ic" type="url" pattern="https://.*" [(ngModel)]="r.icalImportUrl" maxlength="500" placeholder="https://" /><small>{{ 'Sus reservas bloquean la habitación. Se actualiza cada 15 minutos.' | t }}</small></label>
+              @if (r.id) { <div class="field">{{ 'Calendario para dar al canal' | t }}<div class="row"><input readonly [value]="feed(r)" (focus)="$any($event.target).select()" [attr.aria-label]="'Calendario para dar al canal' | t" /><button type="button" class="btn" (click)="copy(feed(r))" [attr.aria-label]="'Copiar' | t"><app-icon name="copy" /></button></div><small>{{ 'Contiene las fechas ocupadas, sin datos de huéspedes. El canal solo puede leerlo si el servidor está en internet.' | t }}</small></div> }
+              <label class="field">{{ 'Calendario iCal que facilita el canal' | t }}<input name="ic" type="url" pattern="https://.*" [(ngModel)]="r.icalImportUrl" maxlength="500" placeholder="https://" /><small>{{ 'Sus reservas se registran en esta habitación. Se lee cada 15 minutos.' | t }}</small></label>
               @if (r.icalImportUrl && r.id) { <div class="between"><span class="small muted">@if (r.icalSyncedAt) { {{ 'Última lectura: {0}' | t: (r.icalSyncedAt | moment) }} } @else { {{ 'Aún no se ha leído' | t }} }</span><button type="button" class="btn small" (click)="sync(r)"><app-icon name="sync" [size]="15" />{{ 'Guardar y leer ahora' | t }}</button></div> }
-              @if (r.icalError) { <p class="alert small">{{ r.icalError }}</p> }
+              @if (r.icalError) { <p class="alert small">{{ calendarText(r.icalError) }}</p> }
             </section>
           </div>
           <div class="dialog-foot">@if (r.id) { <button type="button" class="link danger grow left" (click)="remove('/rooms/' + r.id, r.number)">{{ 'Eliminar' | t }}</button> }<button class="btn primary" [disabled]="f.invalid">{{ 'Guardar habitación' | t }}</button></div>
@@ -80,9 +80,10 @@ import { clean } from './guests';
     }
   `,
   styles: `
-    .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 18px; } .types section { overflow: hidden; display: grid; grid-template-rows: 170px 1fr; } .types section.off .art { filter: grayscale(0.9); } .art { min-height: 0; } .art img, .art app-room-art { width: 100%; height: 100%; object-fit: cover; }
-    .info { padding: 14px 18px 18px; display: grid; gap: 6px; align-content: start; } .keys { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .keys .tag { border: 0; } .keys .tag:hover { background: #1f4e5d; } .keys .out { opacity: 0.45; text-decoration: line-through; } .bad { color: #ff9aa2; } .add { width: 34px; height: 28px; display: grid; place-items: center; border: 1.5px dashed var(--ink-3); border-radius: 14px 7px 7px 14px; background: none; color: var(--ink-2); }
-    .sync { border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 14px; } .left { text-align: left; }
+    .types { border-top: 1px solid var(--ink); } .types section { display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--rule); } .types img { width: 132px; height: 96px; object-fit: cover; flex: none; } .types section.off h2 { color: var(--ink-2); }
+    .info { flex: 1; min-width: 0; display: grid; gap: 4px; align-content: start; } .info .between { justify-content: flex-start; } .keys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .keys .tag:hover { background: var(--stone); } .keys .out { border-color: var(--rule); color: var(--ink-2); text-decoration: line-through; } .bad { color: var(--terra); } .add { width: 32px; height: 24px; display: grid; place-items: center; border: 1px dashed var(--ink-3); background: none; color: var(--ink-2); }
+    .sync { border-top: 1px solid var(--ink); padding-top: 16px; display: grid; gap: 16px; } .left { text-align: left; }
+    @media (max-width: 760px) { .types img { width: 84px; height: 84px; } .keys .tag, .add { height: 36px; } }
   `,
 })
 export class RoomsPage {
@@ -92,12 +93,23 @@ export class RoomsPage {
   rooms = live(() => this.api.get<Room[]>('/rooms'));
   type = signal<RoomType | null>(null);
   room = signal<Room | null>(null);
+  /** Opened from another screen. */
+  ficha = input<string>();
   byType = computed(() => {
     const m = new Map<number, Room[]>();
     for (const r of this.rooms.data() ?? []) m.set(r.roomTypeId, [...(m.get(r.roomTypeId) ?? []), r]);
     return m;
   });
+  calendarText = calendarText;
   feed = (r: Room) => `${location.origin}/api/v1/public/ical/${r.icalToken}.ics`;
+
+  constructor() {
+    let opened: string | undefined;
+    effect(() => {
+      const r = this.rooms.data()?.find((x) => String(x.id) === this.ficha());
+      if (r && opened !== this.ficha()) (opened = this.ficha()), this.room.set({ ...r });
+    });
+  }
 
   newType() {
     this.type.set({ id: 0, name: '', description: '', basePrice: 90, capacity: 2, beds: '', sizeSqm: null, amenities: 'Wifi', photoUrl: null, active: true });
@@ -123,11 +135,11 @@ export class RoomsPage {
     if (!fresh.icalError) this.desk.say(t('Calendario leído'));
   }
   async remove(path: string, name: string) {
-    const a = await this.desk.ask({ title: t('Eliminar {0}', name), text: t('Si ya tiene reservas no se podrá eliminar, pero puedes desactivarla.'), action: t('Eliminar'), danger: true });
+    const a = await this.desk.ask({ title: t('Eliminar {0}', name), text: t('Si ya tiene reservas no se podrá eliminar, pero sí desactivar.'), action: t('Eliminar'), danger: true });
     if (a && (await this.desk.attempt(() => this.api.delete(path), t('Eliminado')))) (this.type.set(null), this.room.set(null));
   }
   async copy(text: string) {
-    await navigator.clipboard.writeText(text);
+    await copyText(text);
     this.desk.say(t('Copiado'));
   }
 }

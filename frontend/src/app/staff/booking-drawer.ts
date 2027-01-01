@@ -21,29 +21,49 @@ import { BookingActions } from './booking-actions';
       @if (b(); as b) {
         @let s = b.summary;
         <div class="dialog-body">
-          <div class="row wrap"><span class="status {{ s.status }}">{{ s.status | label: 'status' }}</span><span class="muted">{{ s.code }}</span><span class="muted">{{ s.source | label: 'source' }}</span>@if (s.vip) { <span class="vip"><app-icon name="star" [size]="15" />VIP</span> }</div>
+          <div class="row wrap"><span class="status {{ s.status }}">{{ s.status | label: 'status' }}</span><span class="code">{{ s.code }}</span><span class="muted">{{ s.source | label: 'source' }}@if (s.externalRef) { <span class="code"> {{ s.externalRef }}</span> }</span>@if (s.vip) { <span class="vip">VIP</span> }</div>
 
-          <div class="ticket">
+          <div class="stay">
             <div><span>{{ 'Llegada' | t }}</span><b>{{ s.checkIn | day: 'medium' }}</b></div>
             <div><span>{{ 'Salida' | t }}</span><b>{{ s.checkOut | day: 'medium' }}</b></div>
-            <div class="stub"><span class="tag">{{ s.roomNumber }}</span><b>{{ s.nights | nights }}</b></div>
+            <div><span class="tag">{{ s.roomNumber }}</span><b>{{ s.nights | nights }}</b></div>
             <p>{{ s.roomTypeName }}. {{ 'Adultos: {0}' | t: s.adults }}@if (s.children) {, {{ 'niños: {0}' | t: s.children }}}</p>
           </div>
 
           <div class="row wrap">
-            @if (s.status === 'PENDING') { <button class="btn primary" (click)="actions.confirm(s)">{{ 'Confirmar reserva' | t }}</button> }
+            @if (s.status === 'PENDING') { <button class="btn verify" (click)="actions.confirm(s)">{{ 'Confirmar reserva' | t }}</button> }
             @if (s.status === 'CONFIRMED' || s.status === 'PENDING') {
-              @if (s.checkIn <= today && s.checkOut > today) { <button class="btn lamp" (click)="actions.checkIn(s)"><app-icon name="key" />{{ 'Check-in' | t }}</button> }
+              @if (s.checkIn <= today && s.checkOut > today) { <button class="btn verify" (click)="actions.checkIn(s)"><app-icon name="key" />{{ 'Check-in' | t }}</button> }
               <button class="btn" (click)="startEdit()"><app-icon name="edit" [size]="16" />{{ 'Modificar' | t }}</button>
               @if (s.checkIn <= today) { <button class="btn" (click)="actions.cancel(s, true)">{{ 'No se ha presentado' | t }}</button> }
               <button class="link danger" (click)="actions.cancel(s)">{{ 'Cancelar reserva' | t }}</button>
             }
             @if (s.status === 'CHECKED_IN') {
-              <button class="btn lamp" (click)="actions.checkOut(s)"><app-icon name="logout" />{{ 'Check-out' | t }}</button>
+              <button class="btn verify" (click)="actions.checkOut(s)"><app-icon name="logout" />{{ 'Check-out' | t }}</button>
               <button class="btn" (click)="startEdit()"><app-icon name="edit" [size]="16" />{{ 'Modificar' | t }}</button>
             }
           </div>
           @if (arrivesDirty()) { <p class="note">{{ 'La habitación {0} aún no está limpia.' | t: s.roomNumber }}</p> }
+
+          @if (s.incomplete && s.status !== 'CANCELLED' && s.status !== 'NO_SHOW') {
+            <form class="box" (ngSubmit)="saveMissing()" #f="ngForm">
+              <h3>{{ 'Faltan datos' | t }}</h3>
+              <p class="small muted">{{ 'Los calendarios solo traen las fechas. Copie el resto de la página del canal.' | t }}</p>
+              @if (missing(); as m) {
+                <div class="form">
+                  <label class="field half">{{ 'Nombre' | t }}<input name="fn" [(ngModel)]="m.firstName" required maxlength="80" /></label>
+                  <label class="field half">{{ 'Apellidos' | t }}<input name="ln" [(ngModel)]="m.lastName" required maxlength="120" /></label>
+                  <label class="field half">{{ 'Correo' | t }}<input name="em" type="email" email [(ngModel)]="m.email" maxlength="160" /></label>
+                  <label class="field half">{{ 'Teléfono' | t }}<input name="ph" type="tel" [(ngModel)]="m.phone" maxlength="40" /></label>
+                  <label class="field half">{{ 'Adultos' | t }}<input type="number" name="ad" min="1" [(ngModel)]="m.adults" required /></label>
+                  <label class="field half">{{ 'Niños' | t }}<input type="number" name="ch" min="0" [(ngModel)]="m.children" required /></label>
+                  <label class="field half">{{ 'Precio de la estancia' | t }}<input type="number" name="tot" min="0" step="0.01" [(ngModel)]="m.roomTotal" required /></label>
+                  <label class="field half">{{ 'Referencia en el canal' | t }}<input name="ref" [(ngModel)]="m.externalRef" maxlength="80" /></label>
+                </div>
+                <div class="row"><button class="btn primary" [disabled]="f.invalid">{{ 'Guardar datos' | t }}</button><button type="button" class="btn" (click)="missing.set(null)">{{ 'Descartar' | t }}</button></div>
+              } @else { <div><button type="button" class="btn primary" (click)="startMissing()">{{ 'Completar datos' | t }}</button></div> }
+            </form>
+          }
 
           @if (edit(); as e) {
             <form class="box" (ngSubmit)="saveEdit()" #f="ngForm">
@@ -56,6 +76,7 @@ import { BookingActions } from './booking-actions';
                 <label class="field half">{{ 'Niños' | t }}<input type="number" name="ch" min="0" [(ngModel)]="e.children" required /></label>
                 <label class="field half">{{ 'Precio por noche' | t }}<input type="number" name="price" min="0" step="0.01" [(ngModel)]="e.nightlyPrice" [placeholder]="'El acordado' | t" /></label>
                 <label class="field half">{{ 'Canal' | t }}<select name="src" [(ngModel)]="e.source">@for (o of sources; track o.value) { <option [value]="o.value">{{ o.label }}</option> }</select></label>
+                <label class="field full">{{ 'Referencia en el canal' | t }}<input name="ref" [(ngModel)]="e.externalRef" maxlength="80" /></label>
                 <label class="field full">{{ 'Peticiones del huésped' | t }}<textarea name="req" [(ngModel)]="e.specialRequests" maxlength="1000"></textarea></label>
                 <label class="field full">{{ 'Notas internas' | t }}<textarea name="notes" [(ngModel)]="e.notes" maxlength="1000"></textarea></label>
                 <label class="check full"><input type="checkbox" name="rep" [(ngModel)]="e.reprice" />{{ 'Volver a calcular todas las noches con las tarifas actuales' | t }}</label>
@@ -64,12 +85,12 @@ import { BookingActions } from './booking-actions';
             </form>
           }
 
-          @if (b.specialRequests) { <p class="note"><b>{{ 'Pide:' | t }}</b> {{ b.specialRequests }}</p> }
+          @if (b.specialRequests) { <p class="note"><b>{{ 'Petición:' | t }}</b> {{ b.specialRequests }}</p> }
           @if (b.notes) { <p class="box">{{ b.notes }}</p> }
 
           <section>
             <div class="between"><h2>{{ 'Cuenta' | t }}</h2></div>
-            <table class="folio num">
+            <table class="folio">
               @if (s.status !== 'CANCELLED' && s.status !== 'NO_SHOW') {
                 <tr><td><details><summary>{{ 'Alojamiento, {0}' | t: (s.nights | nights) }}</summary>@for (n of b.nightPrices; track n.night) { <div class="between small muted"><span>{{ n.night | day: 'medium' }}</span><span>{{ n.price | money }}</span></div> }</details></td><td>{{ b.roomTotal | money }}</td><td></td></tr>
               }
@@ -116,7 +137,7 @@ import { BookingActions } from './booking-actions';
             }
             @if (invoicing(); as v) {
               <form class="box" (ngSubmit)="saveInvoice()">
-                <p class="small muted">{{ 'Déjalo en blanco para facturar al huésped con los datos de su ficha.' | t }}</p>
+                <p class="small muted">{{ 'En blanco, se factura al huésped con los datos de su ficha.' | t }}</p>
                 <div class="form">
                   <label class="field full">{{ 'Nombre o razón social' | t }}<input name="n" [(ngModel)]="v.customerName" [placeholder]="s.guestName" maxlength="200" /></label>
                   <label class="field half">{{ 'NIF' | t }}<input name="tax" [(ngModel)]="v.customerTaxId" [placeholder]="b.guest.taxId ?? b.guest.documentNumber ?? ''" maxlength="40" /></label>
@@ -145,17 +166,14 @@ import { BookingActions } from './booking-actions';
     </app-dialog>
   `,
   styles: `
-    .vip { display: inline-flex; gap: 4px; align-items: center; font-weight: 650; font-size: 0.875rem; } .vip app-icon { color: #c98d0c; }
-    .ticket { display: grid; grid-template-columns: 1fr 1fr auto; background: var(--sunken); border: 1px solid var(--line); border-radius: 16px; position: relative; }
-    .ticket > div { padding: 16px 18px 12px; display: grid; gap: 2px; align-content: start; } .ticket span:not(.tag) { color: var(--ink-2); font-size: 0.875rem; } .ticket b { font-size: 1.05rem; font-weight: 650; }
-    .stub { border-left: 2px dashed var(--line); justify-items: center; row-gap: 6px !important; } .ticket p { grid-column: 1 / -1; padding: 10px 18px 14px; border-top: 1px solid var(--line); color: var(--ink-2); }
-    .box { background: var(--sunken); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 14px; margin-top: 2px; }
+    .stay { display: grid; grid-template-columns: 1fr 1fr auto; border: 1px solid var(--ink); }
+    .stay > div { padding: 10px 14px; display: grid; gap: 4px; align-content: start; } .stay > div + div { border-left: 1px solid var(--rule); } .stay div > span:not(.tag) { color: var(--ink-2); font-size: 0.8rem; } .stay b { font: 400 0.95rem var(--mono); } .stay p { grid-column: 1 / -1; padding: 8px 14px; border-top: 1px solid var(--rule); background: var(--stone); }
     section { display: grid; gap: 10px; }
-    .folio { width: 100%; border-collapse: collapse; } .folio td { padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; } .folio td:nth-child(2) { text-align: right; white-space: nowrap; padding-left: 12px; } .folio td:last-child { width: 1px; } .folio .icon-btn { margin: -8px -8px -8px 4px; }
-    .sum td { font-weight: 650; } .paid td { color: var(--good); } .due { color: var(--danger); font-size: 1.15rem; }
+    .folio { width: 100%; border-collapse: collapse; border-top: 1px solid var(--ink); font-family: var(--body); font-size: 0.875rem; } .folio td { padding: 8px 0; border-bottom: 1px solid var(--rule); vertical-align: top; } .folio td:nth-child(2) { text-align: right; white-space: nowrap; padding-left: 12px; font-family: var(--mono); font-size: 0.82rem; } .folio td:last-child { width: 1px; } .folio .icon-btn { margin: -9px -8px -8px 4px; }
+    .folio .sum td { border-bottom-color: var(--ink); } .sum td:first-child { font-weight: 650; } .folio .due { font-size: 1.05rem !important; font-weight: 400; }
     summary { cursor: pointer; } details .between { padding: 3px 0 0 16px; }
-    dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 0; } dt { color: var(--ink-2); } dd { margin: 0; overflow-wrap: anywhere; }
-    .history summary { font: 400 1.4rem var(--display); } .history ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; } .history li { display: grid; padding-left: 14px; border-left: 2px solid var(--line); }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 0; border-top: 1px solid var(--ink); padding-top: 10px; } dt { color: var(--ink-2); } dd { margin: 0; overflow-wrap: anywhere; }
+    .history summary { font: 400 1.3rem var(--display); } .history ul { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--ink); } .history li { display: grid; padding: 8px 0; border-bottom: 1px solid var(--rule); }
   `,
 })
 export class BookingDrawer {
@@ -171,7 +189,8 @@ export class BookingDrawer {
   sources = options('source');
   methods = options('method');
 
-  edit = signal<{ checkIn: Day; checkOut: Day; roomId: number; adults: number; children: number; nightlyPrice: number | null; source: Source; specialRequests: string | null; notes: string | null; reprice: boolean } | null>(null);
+  edit = signal<{ checkIn: Day; checkOut: Day; roomId: number; adults: number; children: number; nightlyPrice: number | null; source: Source; externalRef: string; specialRequests: string | null; notes: string | null; reprice: boolean } | null>(null);
+  missing = signal<{ firstName: string; lastName: string; email: string; phone: string; adults: number; children: number; roomTotal: number | null; externalRef: string } | null>(null);
   pay = signal<{ amount: number | null; method: Method; reference: string; refund: boolean } | null>(null);
   adding = signal<{ extraId: number | null; description: string; unitPrice: number | null; quantity: number | null } | null>(null);
   invoicing = signal<{ customerName: string; customerTaxId: string; customerAddress: string } | null>(null);
@@ -205,11 +224,22 @@ export class BookingDrawer {
   async startEdit() {
     const { summary: s, notes, specialRequests } = this.b()!;
     this.rooms.set((await this.api.get<Room[]>('/rooms')).filter((r) => r.active || r.id === s.roomId));
-    this.edit.set({ checkIn: s.checkIn, checkOut: s.checkOut, roomId: s.roomId, adults: s.adults, children: s.children, nightlyPrice: null, source: s.source, specialRequests, notes, reprice: false });
+    this.edit.set({ checkIn: s.checkIn, checkOut: s.checkOut, roomId: s.roomId, adults: s.adults, children: s.children, nightlyPrice: null, source: s.source, externalRef: s.externalRef ?? '', specialRequests, notes, reprice: false });
   }
 
   async saveEdit() {
     if (await this.desk.attempt(() => this.api.put(`/bookings/${this.id()}`, this.edit()), t('Reserva modificada'))) this.edit.set(null);
+  }
+
+  /** The guest of a calendar booking is a placeholder, so the form starts empty. */
+  startMissing() {
+    const s = this.b()!.summary;
+    this.missing.set({ firstName: '', lastName: '', email: '', phone: '', adults: s.adults, children: s.children, roomTotal: null, externalRef: s.externalRef ?? '' });
+  }
+
+  async saveMissing() {
+    const m = this.missing()!;
+    if (await this.desk.attempt(() => this.api.post(`/bookings/${this.id()}/complete`, { ...m, email: m.email || null }), t('Datos guardados'))) this.missing.set(null);
   }
 
   startPay() {

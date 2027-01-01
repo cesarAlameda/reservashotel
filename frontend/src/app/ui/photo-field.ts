@@ -16,7 +16,7 @@ import { Icon } from './icon';
       @if (error()) { <p class="alert small">{{ error() }}</p> }
     </div>
   `,
-  styles: `.photo { display: grid; gap: 10px; } img, .blank { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; } .blank { display: grid; place-items: center; background: var(--sunken); border: 1.5px dashed var(--line); color: var(--ink-3); }`,
+  styles: `.photo { display: grid; gap: 10px; } img, .blank { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; } .blank { display: grid; place-items: center; background: var(--stone); border: 1px dashed var(--ink-3); color: var(--ink-3); }`,
 })
 export class PhotoField {
   private api = inject(Api);

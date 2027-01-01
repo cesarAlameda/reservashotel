@@ -36,7 +36,8 @@ export interface Guest {
 }
 export interface Booking {
   id: number; code: string; guestId: number; guestName: string; vip: boolean; roomId: number; roomNumber: string; roomTypeName: string;
-  checkIn: Day; checkOut: Day; nights: number; adults: number; children: number; status: Status; source: Source; total: number; balance: number;
+  checkIn: Day; checkOut: Day; nights: number; adults: number; children: number; status: Status; source: Source;
+  externalRef: string | null; incomplete: boolean; total: number; balance: number;
 }
 export interface BookingDetail {
   summary: Booking; guest: Guest; roomTypeId: number; housekeeping: Cleaning; notes: string | null; specialRequests: string | null; roomTotal: number;
@@ -53,7 +54,7 @@ export interface Offer {
 export type RoomState = 'FREE' | 'ARRIVING' | 'OCCUPIED' | 'LEAVING' | 'BLOCKED';
 export interface RoomTonight { id: number; number: string; floor: number; roomTypeName: string; housekeeping: Cleaning; state: RoomState; bookingId: number | null; guestName: string | null }
 export interface Dashboard {
-  today: Day; arrivals: Booking[]; departures: Booking[]; inHouseRooms: number; inHouseGuests: number; pending: number; rooms: RoomTonight[];
+  today: Day; arrivals: Booking[]; departures: Booking[]; inHouseRooms: number; inHouseGuests: number; pending: number; incomplete: number; rooms: RoomTonight[];
   forecast: { date: Day; occupied: number; available: number }[];
 }
 export interface Block { id: number; roomId: number; startDate: Day; endDate: Day; reason: string; source: 'MANUAL' | 'ICAL' }
@@ -61,6 +62,12 @@ export interface PlanningRoom { id: number; number: string; floor: number; roomT
 export interface Planning { today: Day; rooms: PlanningRoom[]; bookings: Booking[]; blocks: Block[] }
 export interface CleaningRoom { id: number; number: string; floor: number; roomTypeName: string; housekeeping: Cleaning; notes: string | null; occupied: boolean; leavesToday: boolean; arrivesToday: boolean }
 export interface Invoice { id: number; bookingId: number; number: string; kind: 'INVOICE' | 'CREDIT_NOTE'; issuedOn: Day; customerName: string; netAmount: number; taxAmount: number; total: number }
+export interface ApiKey { id: number; name: string; source: Source; hint: string; lastUsedAt: string | null; secret: string | null }
+export type Outcome = 'CREATED' | 'UPDATED' | 'UNCHANGED' | 'CANCELLED' | 'SKIPPED' | 'REJECTED';
+export interface ImportReport {
+  preview: boolean; created: number; updated: number; cancelled: number; unchanged: number; rejected: number; unknownTypes: string[];
+  lines: { row: number; reference: string | null; guest: string; checkIn: string | null; checkOut: string | null; roomType: string; outcome: Outcome; code: string | null; problem: string | null }[];
+}
 export interface Slice { key: string; nights: number; revenue: number }
 export interface Report {
   roomNights: number; soldNights: number; occupancy: number; adr: number; revpar: number; roomRevenue: number; extrasRevenue: number; bookings: number;

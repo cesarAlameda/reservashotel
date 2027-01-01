@@ -22,14 +22,14 @@ export const clean = <O extends object>(o: O): O => Object.fromEntries(Object.en
   imports: [FormsModule, T, DayPipe, LabelPipe, MoneyPipe, Icon, Pager, Dialog],
   template: `
     <div class="page">
-      <header class="page-head"><h1>{{ 'Huéspedes' | t }}</h1><button class="btn primary" (click)="openNew()"><app-icon name="plus" />{{ 'Añadir huésped' | t }}</button></header>
+      <header class="page-head"><h1>{{ 'Huéspedes' | t }}</h1><button class="btn primary" (click)="openNew()">{{ 'Añadir huésped' | t }}</button></header>
       <div class="panel">
         <div class="filters"><label class="search"><app-icon name="search" /><input type="search" [ngModel]="q()" (ngModelChange)="type($event)" [placeholder]="'Nombre, correo, teléfono o documento' | t" [attr.aria-label]="'Buscar huéspedes' | t" /></label></div>
         @if (live.error()) { <p class="alert">{{ live.error() }}</p> }
         @if (live.data(); as p) {
           <div class="table-wrap"><table class="list"><thead><tr><th>{{ 'Nombre' | t }}</th><th>{{ 'Correo' | t }}</th><th>{{ 'Teléfono' | t }}</th><th>{{ 'Documento' | t }}</th><th>{{ 'País' | t }}</th></tr></thead><tbody>
             @for (g of p.items; track g.id) {
-              <tr class="open" (click)="open(g)"><td><b>{{ g.lastName }}, {{ g.firstName }}</b> @if (g.vip) { <app-icon class="star" name="star" [size]="14" /> }</td><td>{{ g.email }}</td><td>{{ g.phone }}</td><td>{{ g.documentNumber }}</td><td>{{ g.country }}</td></tr>
+              <tr class="open" (click)="open(g)"><td><b>{{ g.lastName }}, {{ g.firstName }}</b> @if (g.vip) { <span class="vip">VIP</span> }</td><td>{{ g.email }}</td><td class="num">{{ g.phone }}</td><td class="num">{{ g.documentNumber }}</td><td>{{ g.country }}</td></tr>
             }
           </tbody></table></div>
           @if (!p.items.length) { <p class="empty">{{ 'No hay huéspedes con esos datos.' | t }}</p> }
@@ -43,7 +43,7 @@ export const clean = <O extends object>(o: O): O => Object.fromEntries(Object.en
           <div class="dialog-body">
             @if (stays().length) {
               <section><h2>{{ 'Estancias' | t }}</h2>
-                @for (b of stays(); track b.id) { <button type="button" class="stay" (click)="editing.set(null); desk.bookingId.set(b.id)"><span class="tag">{{ b.roomNumber }}</span><span class="grow">{{ b.checkIn | day: 'full' }}</span><span class="status {{ b.status }}">{{ b.status | label: 'status' }}</span><span class="num">{{ b.total | money }}</span></button> }
+                @for (b of stays(); track b.id) { <button type="button" class="stay" (click)="editing.set(null); desk.bookingId.set(b.id)"><span class="tag">{{ b.roomNumber }}</span><span class="grow num">{{ b.checkIn | day: 'full' }}</span><span class="status {{ b.status }}">{{ b.status | label: 'status' }}</span><span class="num">{{ b.total | money }}</span></button> }
               </section>
             }
             <div class="form">
@@ -71,7 +71,9 @@ export const clean = <O extends object>(o: O): O => Object.fromEntries(Object.en
       </app-dialog>
     }
   `,
-  styles: `.star { color: #c98d0c; vertical-align: -2px; margin-left: 5px; } section { display: grid; gap: 8px; } .stay { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; background: none; color: inherit; font: inherit; padding: 9px 12px; text-align: left; } .stay:hover { background: var(--sunken); } .privacy { border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 8px; } .privacy .row { gap: 20px; } form { display: flex; flex-direction: column; flex: 1; }`,
+  styles: `
+    section { display: grid; } section h2 { border-bottom: 1px solid var(--ink); padding-bottom: 6px; } .stay { display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid var(--rule); background: none; color: inherit; font: inherit; padding: 8px 0; text-align: left; } .stay:hover { background: var(--stone); } .privacy { border-top: 1px solid var(--ink); padding-top: 12px; display: grid; gap: 8px; } .privacy .row { gap: 20px; } form { display: flex; flex-direction: column; flex: 1; }
+  `,
 })
 export class GuestsPage {
   private api = inject(Api);

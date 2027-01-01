@@ -8,22 +8,21 @@ import { live } from '../core/live';
 import { Extra } from '../core/models';
 import { MoneyPipe } from '../core/money';
 import { Dialog } from '../ui/dialog';
-import { Icon } from '../ui/icon';
 import { clean } from './guests';
 
 @Component({
   selector: 'app-extras',
-  imports: [FormsModule, T, LabelPipe, MoneyPipe, Dialog, Icon],
+  imports: [FormsModule, T, LabelPipe, MoneyPipe, Dialog],
   template: `
     <div class="page">
-      <header class="page-head"><div><h1>{{ 'Extras' | t }}</h1><p>{{ 'Desayuno, aparcamiento, traslados: lo que se puede añadir a una reserva.' | t }}</p></div><button class="btn primary" (click)="openNew()"><app-icon name="plus" />{{ 'Añadir extra' | t }}</button></header>
+      <header class="page-head"><div><h1>{{ 'Extras' | t }}</h1><p>{{ 'Desayuno, aparcamiento, traslados: lo que se puede añadir a una reserva.' | t }}</p></div><button class="btn primary" (click)="openNew()">{{ 'Añadir extra' | t }}</button></header>
       <div class="panel">
         @if (live.error()) { <p class="alert">{{ live.error() }}</p> }
         @if (live.data(); as list) {
           <div class="table-wrap"><table class="list"><thead><tr><th>{{ 'Nombre' | t }}</th><th>{{ 'Precio' | t }}</th><th>{{ 'En la web' | t }}</th><th>{{ 'Estado' | t }}</th></tr></thead><tbody>
             @for (x of list; track x.id) { <tr class="open" (click)="editing.set({ ...x })"><td><button class="link">{{ x.name }}</button><div class="small muted">{{ x.description }}</div></td><td class="num">{{ x.price | money }} <span class="muted">{{ x.chargeMode | label: 'mode' }}</span></td><td>{{ (x.bookable ? 'Sí' : 'No') | t }}</td><td>{{ (x.active ? 'Activo' : 'Desactivado') | t }}</td></tr> }
           </tbody></table></div>
-          @if (!list.length) { <p class="empty">{{ 'Añade el primero, por ejemplo el desayuno.' | t }}</p> }
+          @if (!list.length) { <p class="empty">{{ 'Añada el primero, por ejemplo el desayuno.' | t }}</p> }
         }
       </div>
     </div>
