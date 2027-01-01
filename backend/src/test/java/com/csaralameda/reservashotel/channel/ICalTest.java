@@ -16,7 +16,7 @@ class ICalTest {
 
     @Test
     void readsWhatItWrites() {
-        ICal.Event e = new ICal.Event("a@b", LocalDate.of(2030, 1, 2), LocalDate.of(2030, 1, 5), "Reserved, late; arrival");
+        ICal.Event e = new ICal.Event("a@b", LocalDate.of(2030, 1, 2), LocalDate.of(2030, 1, 5), "Reserved, late; arrival", null);
         assertThat(ICal.parse(ICal.write("Room 1", List.of(e)))).containsExactly(e);
     }
 
@@ -41,8 +41,8 @@ class ICalTest {
                 END:VCALENDAR
                 """;
         assertThat(ICal.parse(text)).containsExactly(
-                new ICal.Event("1", LocalDate.of(2030, 1, 2), LocalDate.of(2030, 1, 4), "Airbnb (Not available)"),
-                new ICal.Event("", LocalDate.of(2030, 1, 10), LocalDate.of(2030, 1, 11), ""));
+                new ICal.Event("1", LocalDate.of(2030, 1, 2), LocalDate.of(2030, 1, 4), "Airbnb (Not available)", null),
+                new ICal.Event("", LocalDate.of(2030, 1, 10), LocalDate.of(2030, 1, 11), "", null));
     }
 
     @Test

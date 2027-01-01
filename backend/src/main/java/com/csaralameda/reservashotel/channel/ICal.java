@@ -6,15 +6,25 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/** The small part of RFC 5545 that booking channels exchange: all-day events that mean "not available". */
+/** The small part of RFC 5545 that booking channels exchange: all-day events, each one a stay or a closure. */
 final class ICal {
 
-    record Event(String uid, LocalDate start, LocalDate end, String summary) {
+    /** {@code reference}: the booking number, when the channel writes it in the description. */
+    record Event(String uid, LocalDate start, LocalDate end, String summary, String reference) {
+
+        String key() {
+            String k = uid.isBlank() ? start + "/" + end : uid;
+            return k.length() > 255 ? k.substring(0, 255) : k;
+        }
     }
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.BASIC_ISO_DATE;
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
+
+    private static final Pattern REFERENCE = Pattern.compile("reservations/details/([A-Za-z0-9]{4,40})");
 
     private ICal() {
     }
@@ -39,6 +49,7 @@ final class ICal {
         List<Event> events = new ArrayList<>();
         String uid = "";
         String summary = "";
+        String reference = null;
         LocalDate start = null;
         LocalDate end = null;
         boolean cancelled = false;
@@ -54,17 +65,22 @@ final class ICal {
                     if (value.equals("VEVENT")) {
                         uid = summary = "";
                         start = end = null;
+                        reference = null;
                         cancelled = false;
                     }
                 }
                 case "UID" -> uid = value;
                 case "SUMMARY" -> summary = value.replace("\\,", ",").replace("\\;", ";");
+                case "DESCRIPTION" -> {
+                    Matcher m = REFERENCE.matcher(value);
+                    reference = m.find() ? m.group(1) : null;
+                }
                 case "STATUS" -> cancelled = value.equalsIgnoreCase("CANCELLED");
                 case "DTSTART" -> start = date(value);
                 case "DTEND" -> end = date(value);
                 case "END" -> {
                     if (value.equals("VEVENT") && start != null && !cancelled) {
-                        events.add(new Event(uid, start, end == null || !end.isAfter(start) ? start.plusDays(1) : end, summary));
+                        events.add(new Event(uid, start, end == null || !end.isAfter(start) ? start.plusDays(1) : end, summary, reference));
                     }
                 }
                 default -> {

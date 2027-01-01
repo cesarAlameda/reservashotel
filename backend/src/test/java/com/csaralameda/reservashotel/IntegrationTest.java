@@ -82,6 +82,7 @@ abstract class IntegrationTest {
         Property p = new Property();
         p.setSlug("hotel-" + SEQ.incrementAndGet());
         p.setName("Test hotel");
+        p.setOnlineBooking(true);
         return properties.save(p);
     }
 

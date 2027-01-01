@@ -12,12 +12,14 @@ public final class BookingViews {
 
     public record BookingSummary(Long id, String code, Long guestId, String guestName, boolean vip, Long roomId, String roomNumber,
                                  String roomTypeName, LocalDate checkIn, LocalDate checkOut, int nights, int adults, int children,
-                                 BookingStatus status, BookingSource source, BigDecimal total, BigDecimal balance) {
+                                 BookingStatus status, BookingSource source, String externalRef, boolean incomplete,
+                                 BigDecimal total, BigDecimal balance) {
 
         public static BookingSummary of(Booking b) {
             return new BookingSummary(b.getId(), b.getCode(), b.getGuest().getId(), b.getGuest().fullName(), b.getGuest().isVip(),
                     b.getRoom().getId(), b.getRoom().getNumber(), b.getRoom().getRoomType().getName(), b.getCheckIn(), b.getCheckOut(),
-                    b.nightCount(), b.getAdults(), b.getChildren(), b.getStatus(), b.getSource(), b.total(), b.balance());
+                    b.nightCount(), b.getAdults(), b.getChildren(), b.getStatus(), b.getSource(),
+                    b.getExternalRef(), b.isIncomplete(), b.total(), b.balance());
         }
     }
 

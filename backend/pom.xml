@@ -71,6 +71,12 @@
             <artifactId>openpdf</artifactId>
             <version>3.0.8</version>
         </dependency>
+        <!-- Booking lists exported as Excel -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.5.1</version>
+        </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>

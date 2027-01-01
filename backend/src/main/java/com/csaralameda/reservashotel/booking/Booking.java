@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -37,6 +38,13 @@ public class Booking {
     private BookingStatus status;
     @Enumerated(EnumType.STRING)
     private BookingSource source;
+    /** The number this booking has in the channel that sold it. */
+    private String externalRef;
+    /** Arrived without the guest's details or the price, as calendars do. */
+    private boolean incomplete;
+    /** The room whose imported calendar brought this booking. It can be moved to another room later. */
+    private Long icalRoomId;
+    private String icalUid;
     private BigDecimal roomTotal = BigDecimal.ZERO;
     private String specialRequests;
     private String notes;
@@ -79,6 +87,14 @@ public class Booking {
         nights.clear();
         nights.addAll(priced);
         roomTotal = priced.stream().map(BookingNight::price).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Spreads a price agreed for the whole stay; the last night takes the odd cents. */
+    public void priceStay(BigDecimal total) {
+        int n = nightCount();
+        BigDecimal each = total.divide(BigDecimal.valueOf(n), 2, RoundingMode.DOWN);
+        BigDecimal last = total.subtract(each.multiply(BigDecimal.valueOf(n - 1L)));
+        priceNights(checkIn.datesUntil(checkOut).map(d -> new BookingNight(d, d.equals(checkOut.minusDays(1)) ? last : each)).toList());
     }
 
     /** What the guest owes in total. A cancelled stay only owes its charges, such as a cancellation fee. */

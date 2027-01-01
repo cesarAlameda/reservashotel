@@ -25,7 +25,11 @@ public class CurrentUser extends AbstractAuthenticationToken {
     }
 
     public static String nameOr(String fallback) {
-        return SecurityContextHolder.getContext().getAuthentication() instanceof CurrentUser c ? c.user.getFullName() : fallback;
+        return switch (SecurityContextHolder.getContext().getAuthentication()) {
+            case CurrentUser c -> c.user.getFullName();
+            case SystemActor a -> a.getName();
+            case null, default -> fallback;
+        };
     }
 
     @Override

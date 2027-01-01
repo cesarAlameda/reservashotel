@@ -82,26 +82,27 @@ public class BookingMailer {
                 + row(en ? "Departure" : "Salida", b.getCheckOut().format(date) + ", " + p.getCheckOutTime())
                 + row(en ? "Room" : "Habitación", b.getRoom().getRoomType().getName())
                 + row("Total", money.format(b.total()));
-        String link = props.publicUrl() + "/h/" + p.getSlug() + "/reserva";
+        // Only the booking website has a page where guests see their booking.
+        String link = !p.isOnlineBooking() ? "" : "<p style=\"margin:28px 0 0\"><a href=\"" + esc(props.publicUrl() + "/h/" + p.getSlug() + "/reserva")
+                + "\" style=\"background:#1c1a17;color:#faf9f6;padding:12px 20px;text-decoration:none\">" + (en ? "View booking" : "Ver reserva") + "</a></p>";
         return """
-                <div style="background:#eef4f5;padding:32px 16px;font-family:Helvetica,Arial,sans-serif;color:#12343f">
-                <div style="max-width:520px;margin:auto;background:#fff;border-radius:16px;overflow:hidden">
-                <div style="background:#12343f;color:#fff;padding:28px 32px;font-size:20px">%s</div>
-                <div style="padding:28px 32px"><h1 style="font-size:22px;margin:0 0 8px">%s</h1>
+                <div style="background:#faf9f6;padding:32px 16px;font-family:Helvetica,Arial,sans-serif;color:#1c1a17">
+                <div style="max-width:520px;margin:auto;border:1px solid #1c1a17">
+                <div style="border-bottom:1px solid #1c1a17;padding:20px 28px;font:20px Georgia,serif">%s</div>
+                <div style="padding:24px 28px"><h1 style="font:24px Georgia,serif;margin:0 0 8px">%s</h1>
                 <p style="margin:0 0 20px">%s</p>
                 <table style="width:100%%;border-collapse:collapse;font-size:15px">%s</table>
-                <p style="margin:28px 0 0"><a href="%s" style="background:#12343f;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none">%s</a></p>
-                <p style="margin:28px 0 0;font-size:13px;color:#5c737b">%s</p></div></div></div>
-                """.formatted(esc(p.getName()), subject(kind, b), esc((en ? "Hello, " : "Hola, ") + b.getGuest().getFirstName()), rows, esc(link),
-                en ? "View booking" : "Ver reserva", esc(contact(p)));
+                %s
+                <p style="margin:28px 0 0;font-size:13px;color:#5f5a52">%s</p></div></div></div>
+                """.formatted(esc(p.getName()), subject(kind, b), esc((en ? "Hello, " : "Hola, ") + b.getGuest().getFirstName()), rows, link, esc(contact(p)));
     }
 
     private static String row(String label, String value) {
-        return "<tr><td style=\"padding:8px 0;color:#5c737b\">" + label + "</td><td style=\"padding:8px 0;text-align:right\"><strong>" + esc(value) + "</strong></td></tr>";
+        return "<tr><td style=\"padding:8px 0;border-top:1px solid #cfcbc4;color:#5f5a52\">" + label + "</td><td style=\"padding:8px 0;border-top:1px solid #cfcbc4;text-align:right;font-family:Courier New,monospace\">" + esc(value) + "</td></tr>";
     }
 
     private static String contact(Property p) {
-        return String.join(" · ", java.util.stream.Stream.of(p.getAddress(), p.getCity(), p.getPhone(), p.getEmail()).filter(s -> s != null && !s.isBlank()).toList());
+        return String.join(", ", java.util.stream.Stream.of(p.getAddress(), p.getCity(), p.getPhone(), p.getEmail()).filter(s -> s != null && !s.isBlank()).toList());
     }
 
     private static boolean en(Booking b) {

@@ -22,6 +22,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpec
 
     Optional<Booking> findByCodeAndPropertyId(String code, Long propertyId);
 
+    Optional<Booking> findByPropertyIdAndSourceAndExternalRef(Long propertyId, BookingSource source, String externalRef);
+
+    List<Booking> findByIcalRoomId(Long roomId);
+
+    @Query("select count(b) from Booking b where b.propertyId = :propertyId and b.incomplete = true and b.status not in (CANCELLED, NO_SHOW)")
+    long countIncomplete(Long propertyId);
+
     boolean existsByCode(String code);
 
     List<Booking> findByGuestIdOrderByCheckInDesc(Long guestId);

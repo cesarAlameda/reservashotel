@@ -41,13 +41,20 @@ public class BookingController {
             @Min(1) @Max(50) int adults, @Min(0) @Max(50) int children,
             @NotNull BookingSource source, boolean pending, List<Long> extraIds,
             @PositiveOrZero @Digits(integer = 8, fraction = 2) BigDecimal nightlyPrice,
+            @PositiveOrZero @Digits(integer = 8, fraction = 2) BigDecimal roomTotal, @Size(max = 80) String externalRef,
             @Size(max = 1000) String specialRequests, @Size(max = 1000) String notes, String language) {
+    }
+
+    public record CompleteRequest(
+            @NotBlank @Size(max = 80) String firstName, @NotBlank @Size(max = 120) String lastName, @Email @Size(max = 160) String email,
+            @Size(max = 40) String phone, @Min(1) @Max(50) int adults, @Min(0) @Max(50) int children,
+            @PositiveOrZero @Digits(integer = 8, fraction = 2) BigDecimal roomTotal, @Size(max = 80) String externalRef) {
     }
 
     public record UpdateRequest(
             @NotNull Long roomId, @NotNull LocalDate checkIn, @NotNull LocalDate checkOut,
             @Min(1) @Max(50) int adults, @Min(0) @Max(50) int children, @NotNull BookingSource source,
-            @PositiveOrZero @Digits(integer = 8, fraction = 2) BigDecimal nightlyPrice, boolean reprice,
+            @PositiveOrZero @Digits(integer = 8, fraction = 2) BigDecimal nightlyPrice, boolean reprice, @Size(max = 80) String externalRef,
             @Size(max = 1000) String specialRequests, @Size(max = 1000) String notes) {
     }
 
@@ -83,6 +90,7 @@ public class BookingController {
     @Transactional(readOnly = true)
     public PageResponse<BookingSummary> list(@PathVariable Long propertyId, @RequestParam(defaultValue = "") String q,
                                              @RequestParam(required = false) List<BookingStatus> status,
+                                             @RequestParam(required = false) BookingSource source, @RequestParam(defaultValue = "false") boolean incomplete,
                                              @RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to,
                                              @RequestParam(defaultValue = "0") int page) {
         Specification<Booking> spec = (root, query, cb) -> {
@@ -90,6 +98,13 @@ public class BookingController {
             where.add(cb.equal(root.get("propertyId"), propertyId));
             if (status != null && !status.isEmpty()) {
                 where.add(root.get("status").in(status));
+            }
+            if (source != null) {
+                where.add(cb.equal(root.get("source"), source));
+            }
+            if (incomplete) {
+                where.add(cb.isTrue(root.get("incomplete")));
+                where.add(cb.not(root.get("status").in(BookingStatus.CANCELLED, BookingStatus.NO_SHOW)));
             }
             if (from != null) {
                 where.add(cb.greaterThan(root.get("checkOut"), from));
@@ -102,6 +117,7 @@ public class BookingController {
                 var guest = root.join("guest");
                 where.add(cb.or(
                         cb.like(cb.lower(root.get("code")), pattern, '!'),
+                        cb.like(cb.lower(root.get("externalRef")), pattern, '!'),
                         cb.like(cb.lower(cb.concat(cb.concat(guest.get("firstName"), " "), guest.get("lastName"))), pattern, '!'),
                         cb.like(cb.lower(guest.get("email")), pattern, '!'),
                         cb.like(cb.lower(root.join("room").get("number")), pattern, '!')));
@@ -131,7 +147,8 @@ public class BookingController {
         }
         return detail(service.create(propertyId, new BookingService.NewBooking(r.roomTypeId(), r.roomId(), guest, r.checkIn(), r.checkOut(),
                 r.adults(), r.children(), r.pending() ? BookingStatus.PENDING : BookingStatus.CONFIRMED, r.source(), r.extraIds(),
-                r.nightlyPrice(), r.specialRequests(), r.notes(), r.language(), false, true)));
+                r.nightlyPrice(), r.roomTotal(), r.specialRequests(), r.notes(), r.language(),
+                new BookingService.Origin(blankToNull(r.externalRef()), false, null, null), false, true)));
     }
 
     @GetMapping("/bookings/{id}")
@@ -142,8 +159,20 @@ public class BookingController {
 
     @PutMapping("/bookings/{id}")
     public BookingDetail update(@PathVariable Long propertyId, @PathVariable Long id, @Valid @RequestBody UpdateRequest r) {
+        // Left out means untouched; an empty text removes it.
+        String ref = r.externalRef() == null ? service.find(propertyId, id).getExternalRef() : blankToNull(r.externalRef());
         return detail(service.update(propertyId, id, new BookingService.Change(r.roomId(), r.checkIn(), r.checkOut(), r.adults(), r.children(),
-                r.source(), r.nightlyPrice(), r.reprice(), r.specialRequests(), r.notes())));
+                r.source(), ref, r.nightlyPrice(), null, r.reprice(), r.specialRequests(), r.notes())));
+    }
+
+    @PostMapping("/bookings/{id}/complete")
+    public BookingDetail complete(@PathVariable Long propertyId, @PathVariable Long id, @Valid @RequestBody CompleteRequest r) {
+        return detail(service.complete(propertyId, id, new BookingService.Completion(r.firstName(), r.lastName(), blankToNull(r.email()),
+                blankToNull(r.phone()), r.adults(), r.children(), r.roomTotal(), blankToNull(r.externalRef()))));
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     @PostMapping("/bookings/{id}/confirm")

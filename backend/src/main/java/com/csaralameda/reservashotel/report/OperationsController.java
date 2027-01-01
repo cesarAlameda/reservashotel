@@ -46,7 +46,7 @@ public class OperationsController {
     }
 
     public record Dashboard(LocalDate today, List<BookingSummary> arrivals, List<BookingSummary> departures, int inHouseRooms, int inHouseGuests,
-                            long pending, List<RoomTonight> rooms, List<DayOccupancy> forecast) {
+                            long pending, long incomplete, List<RoomTonight> rooms, List<DayOccupancy> forecast) {
     }
 
     public record HousekeepingRoom(Long id, String number, int floor, String roomTypeName, Housekeeping housekeeping, String notes,
@@ -101,7 +101,7 @@ public class OperationsController {
         return new Dashboard(today, arrivals.stream().map(BookingSummary::of).toList(),
                 inHouse.stream().filter(b -> !b.getCheckOut().isAfter(today)).map(BookingSummary::of).toList(),
                 inHouse.size(), inHouse.stream().mapToInt(Booking::people).sum(),
-                bookings.countByPropertyIdAndStatus(propertyId, BookingStatus.PENDING), tonight, forecast);
+                bookings.countByPropertyIdAndStatus(propertyId, BookingStatus.PENDING), bookings.countIncomplete(propertyId), tonight, forecast);
     }
 
     @GetMapping("/housekeeping")
