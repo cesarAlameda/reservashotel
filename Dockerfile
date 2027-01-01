@@ -14,7 +14,7 @@ COPY backend/src ./src
 COPY --from=web /web/dist ./src/main/resources/static
 RUN mvn -q -B package -DskipTests
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 RUN useradd --system --uid 10001 reservahotel
 COPY --from=api /api/target/reservashotel.jar app.jar
