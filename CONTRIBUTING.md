@@ -16,6 +16,10 @@ cd backend && mvn verify
 cd frontend && npm run i18n && npm test && npm run build
 ```
 
+```bash
+cd desktop && npm test
+```
+
 Las pruebas del servidor usan un PostgreSQL real que se descarga y arranca solo; no hace falta Docker.
 
 ## Reglas del código

@@ -5,13 +5,14 @@
 Reescritura completa.
 
 ### Añadido
-- Web de reservas para huéspedes, con consulta y cancelación por código.
+- Entrada de reservas hechas en otros sitios: API con clave, archivos CSV y Excel con vista previa, y calendarios iCal.
+- Cliente de escritorio para Windows, macOS y Linux, con dirección local y remota.
+- Web de reservas para huéspedes, opcional y apagada, con consulta y cancelación por código.
 - Aplicación de gestión: panel del día, planning con arrastre, reservas, huéspedes, limpieza, facturas, tarifas, informes y ajustes.
 - Varios hoteles en una instalación, con permisos por hotel y por puesto.
 - Tarifas por fechas, días de la semana y tipo de habitación, con estancia mínima y cierre de ventas.
 - Cuenta de cada reserva con extras, cobros y devoluciones; facturas y rectificativas numeradas, en PDF.
-- Sincronización iCal con Booking.com, Airbnb y otros canales.
-- Español e inglés, modo claro y oscuro.
+- Español e inglés, turno de día y de noche.
 - Imagen de Docker, pruebas y comprobaciones automáticas.
 
 ### Incompatible con la versión anterior
