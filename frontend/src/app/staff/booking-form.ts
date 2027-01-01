@@ -30,7 +30,7 @@ export const units = (mode: ChargeMode, nights: number, people: number) => ({ PE
           <fieldset>
             <legend>{{ 'Habitación' | t }}</legend>
             @if (failed()) { <p class="alert">{{ failed() }}</p> }
-            @for (o of offers(); track o.type.id) {
+            <div class="offers">@for (o of offers(); track o.type.id) {
               <label class="offer" [class.on]="typeId() === o.type.id" [class.off]="!o.rooms.length">
                 <input type="radio" name="type" [value]="o.type.id" [ngModel]="typeId()" (ngModelChange)="pickType($event)" [disabled]="!o.rooms.length" />
                 <span class="grow"><b>{{ o.type.name }}</b><br /><span class="small muted">
@@ -42,16 +42,16 @@ export const units = (mode: ChargeMode, nights: number, people: number) => ({ PE
                 }
                 <span class="right num"><b>{{ o.quote.total | money }}</b><br /><span class="small muted">{{ o.quote.nights.length | nights }}</span></span>
               </label>
-            } @empty { @if (!failed()) { <p class="muted">{{ 'No hay habitaciones para tantas personas.' | t }}</p> } }
+            } @empty { @if (!failed()) { <p class="muted">{{ 'No hay habitaciones para tantas personas.' | t }}</p> } }</div>
           </fieldset>
 
           <fieldset>
             <legend>{{ 'Huésped' | t }}</legend>
             @if (guest(); as g) {
-              <div class="between box"><span><b>{{ g.firstName }} {{ g.lastName }}</b>&ngsp;<span class="muted">{{ g.email }}</span></span><button type="button" class="link" (click)="guest.set(null)">{{ 'Cambiar' | t }}</button></div>
+              <div class="box between"><span><b>{{ g.firstName }} {{ g.lastName }}</b>&ngsp;<span class="muted">{{ g.email }}</span></span><button type="button" class="link" (click)="guest.set(null)">{{ 'Cambiar' | t }}</button></div>
             } @else {
               <div class="search">
-                <input name="q" [ngModel]="query()" (ngModelChange)="search($event)" [placeholder]="'Busca un huésped que ya haya venido' | t" autocomplete="off" />
+                <input name="q" [ngModel]="query()" (ngModelChange)="search($event)" [placeholder]="'Buscar un huésped registrado' | t" autocomplete="off" />
                 @if (found().length) { <ul>@for (g of found(); track g.id) { <li><button type="button" (click)="guest.set(g); found.set([])"><b>{{ g.firstName }} {{ g.lastName }}</b> <span class="muted small">{{ g.email ?? g.phone }}</span></button></li> }</ul> }
               </div>
               <div class="form">
@@ -72,8 +72,9 @@ export const units = (mode: ChargeMode, nights: number, people: number) => ({ PE
 
           <div class="form">
             <label class="field third">{{ 'Canal' | t }}<select name="src" [(ngModel)]="source">@for (o of sources; track o.value) { <option [value]="o.value">{{ o.label }}</option> }</select></label>
-            <label class="field third">{{ 'Precio por noche' | t }}<input type="number" name="np" min="0" step="0.01" [ngModel]="nightly()" (ngModelChange)="nightly.set($event)" [placeholder]="'Según tarifa' | t" /></label>
-            <label class="field third">{{ 'Idioma del huésped' | t }}<select name="lang" [(ngModel)]="language"><option value="es">Español</option><option value="en">English</option></select></label>
+            <label class="field third">{{ 'Referencia en el canal' | t }}<input name="ref" [(ngModel)]="externalRef" maxlength="80" [placeholder]="'Opcional' | t" /></label>
+            <label class="field third">{{ 'Precio de la estancia' | t }}<input type="number" name="np" min="0" step="0.01" [ngModel]="agreed()" (ngModelChange)="agreed.set($event)" [placeholder]="'Según tarifa' | t" /></label>
+            <label class="field half">{{ 'Idioma del huésped' | t }}<select name="lang" [(ngModel)]="language"><option value="es">Español</option><option value="en">English</option></select></label>
             <label class="field full">{{ 'Peticiones del huésped' | t }}<textarea name="req" [(ngModel)]="requests" maxlength="1000"></textarea></label>
             <label class="check full"><input type="checkbox" name="pend" [(ngModel)]="pending" />{{ 'Dejar pendiente de confirmar' | t }}</label>
           </div>
@@ -87,15 +88,14 @@ export const units = (mode: ChargeMode, nights: number, people: number) => ({ PE
     </app-dialog>
   `,
   styles: `
-    fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; } legend { font: 400 1.25rem var(--display); padding: 0 0 8px; }
     .people { align-items: start; } .people .field { flex: 1; }
-    .offer { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 1.5px solid var(--line); border-radius: 13px; cursor: pointer; } .offer.on { border-color: var(--sea); background: var(--sunken); } .offer.off { opacity: 0.55; cursor: default; }
-    .offer input { accent-color: var(--sea); width: 18px; height: 18px; flex: none; } .offer select { width: 150px; } .warn { color: var(--danger); font-weight: 600; }
-    .box { background: var(--sunken); border: 1px solid var(--line); border-radius: 13px; padding: 14px 16px; }
-    .search { position: relative; } .search ul { position: absolute; z-index: 5; inset: 46px 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; list-style: none; margin: 0; padding: 6px; box-shadow: 0 14px 34px rgb(6 24 31 / 0.2); } .search li button { width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 9px 12px; border-radius: 8px; } .search li button:hover { background: var(--sunken); }
+    .offers { display: grid; border-top: 1px solid var(--ink); }
+    .offer { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-bottom: 1px solid var(--rule); cursor: pointer; } .offer.on { background: var(--stone); } .offer.off { color: var(--ink-3); cursor: default; } .offer.off .muted { color: inherit; }
+    .offer input { width: 16px; height: 16px; flex: none; margin: 0; } .offer select { width: 150px; } .warn { color: var(--terra); font-weight: 550; }
+    .search { position: relative; } .search ul { position: absolute; z-index: 5; inset: 35px 0 auto; background: var(--bone); border: 1px solid var(--ink); list-style: none; margin: 0; padding: 0; } .search li + li { border-top: 1px solid var(--rule); } .search li button { width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 9px 12px; } .search li button:hover { background: var(--stone); }
     .extras { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-    .total b { font-size: 1.35rem; margin-left: 8px; }
-    @media (max-width: 640px) { .offer { flex-wrap: wrap; } .offer select { order: 4; width: 100%; } }
+    .box.between { display: flex; } .total b { font-size: 1.2rem; margin-left: 8px; }
+    @media (max-width: 640px) { .offer { flex-wrap: wrap; } .offer select { order: 4; width: 100%; } .search ul { top: 43px; } }
   `,
 })
 export class BookingForm implements OnInit {
@@ -113,7 +113,9 @@ export class BookingForm implements OnInit {
   roomId = signal<number | null>(null);
   extras = signal<Extra[]>([]);
   picked = signal(new Set<number>());
-  nightly = signal<number | null>(null);
+  /** What the guest and the channel agreed for the whole stay. */
+  agreed = signal<number | null>(null);
+  externalRef = '';
   query = signal('');
   found = signal<Guest[]>([]);
   guest = signal<Pick<Guest, 'id' | 'firstName' | 'lastName' | 'email'> | null>(null);
@@ -131,7 +133,7 @@ export class BookingForm implements OnInit {
     const offer = this.offers().find((o) => o.type.id === this.typeId());
     if (!offer) return 0;
     const n = this.nights();
-    const room = this.nightly() !== null ? this.nightly()! * n : offer.quote.total;
+    const room = this.agreed() ?? offer.quote.total;
     return this.extras().filter((x) => this.picked().has(x.id)).reduce((sum, x) => sum + x.price * units(x.chargeMode, n, this.adults() + this.children()), room);
   });
 
@@ -215,7 +217,7 @@ export class BookingForm implements OnInit {
       const b = await this.api.post<BookingDetail>('/bookings', {
         roomTypeId: this.typeId(), roomId: this.roomId(), guestId: g?.id, guest: g ? null : { ...this.fresh, email: this.fresh.email || null, vip: false },
         checkIn: this.checkIn(), checkOut: this.checkOut(), adults: this.adults(), children: this.children(), source: this.source, pending: this.pending,
-        extraIds: [...this.picked()], nightlyPrice: this.nightly(), specialRequests: this.requests || null, language: this.language,
+        extraIds: [...this.picked()], roomTotal: this.agreed(), externalRef: this.externalRef || null, specialRequests: this.requests || null, language: this.language,
       });
       this.desk.seed.set(null);
       this.desk.touch();

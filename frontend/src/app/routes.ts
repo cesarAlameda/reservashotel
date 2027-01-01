@@ -17,6 +17,7 @@ export const routes: Routes = [
       { path: 'huespedes', canActivate: [roleGuard('desk')], loadComponent: () => import('./staff/guests').then((m) => m.GuestsPage) },
       { path: 'limpieza', loadComponent: () => import('./staff/housekeeping').then((m) => m.HousekeepingPage) },
       { path: 'facturas', canActivate: [roleGuard('desk')], loadComponent: () => import('./staff/invoices').then((m) => m.InvoicesPage) },
+      { path: 'entradas', canActivate: [roleGuard('manager')], loadComponent: () => import('./staff/intake').then((m) => m.IntakePage) },
       { path: 'tarifas', canActivate: [roleGuard('manager')], loadComponent: () => import('./staff/rates').then((m) => m.RatesPage) },
       { path: 'informes', canActivate: [roleGuard('manager')], loadComponent: () => import('./staff/reports').then((m) => m.ReportsPage) },
       { path: 'habitaciones', canActivate: [roleGuard('manager')], loadComponent: () => import('./staff/rooms').then((m) => m.RoomsPage) },

@@ -48,7 +48,7 @@ export class BookingActions {
       }
       const a = await this.desk.ask({
         title: t('Hay saldo sin cuadrar'),
-        text: t('La reserva tiene un saldo de {0}. Puedes abrirla para cobrarlo o dejar salir al huésped así.', this.money(b.balance)),
+        text: t('La reserva tiene un saldo de {0}. Puede abrirla para cobrarlo o permitir la salida con saldo.', this.money(b.balance)),
         action: t('Dejar salir con saldo'),
       });
       if (!a) return this.desk.bookingId.set(b.id);

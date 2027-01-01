@@ -10,8 +10,8 @@ import { Block, Booking, BookingDetail, Planning, PlanningRoom } from '../core/m
 import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
 
-const ROW = 42;
-const HEAD = 30;
+const ROW = 36;
+const HEAD = 28;
 
 interface Bar { key: string; left: number; width: number; top: number; booking?: Booking; block?: Block; cutLeft: boolean; cutRight: boolean }
 interface Drag { kind: 'move' | 'select'; booking?: Booking; startRow: number; startCol: number; row: number; col: number; moved: boolean }
@@ -22,9 +22,9 @@ interface Drag { kind: 'move' | 'select'; booking?: Booking; startRow: number; s
   template: `
     <div class="page">
       <header class="page-head">
-        <div><h1>Planning</h1><p>{{ 'Arrastra una reserva para cambiarla de día o de habitación. Arrastra sobre días libres para crear una nueva.' | t }}</p></div>
+        <div><h1>Planning</h1><p>{{ 'Arrastre una reserva para cambiarla de día o de habitación. Arrastre sobre días libres para crear una nueva.' | t }}</p></div>
         <div class="row wrap">
-          <button class="btn" (click)="blocking.set({ roomId: null, startDate: from(), endDate: '', reason: '' })"><app-icon name="lock" [size]="16" />{{ 'Bloquear habitación' | t }}</button>
+          <button class="btn" (click)="blocking.set({ roomId: null, startDate: from(), endDate: '', reason: '' })">{{ 'Bloquear habitación' | t }}</button>
           <div class="row nav">
             <button class="icon-btn" (click)="from.set(add(from(), -7))" [attr.aria-label]="'Semana anterior' | t"><app-icon name="left" /></button>
             <button class="btn small" (click)="goToday()">{{ 'Hoy' | t }}</button>
@@ -36,9 +36,9 @@ interface Drag { kind: 'move' | 'select'; booking?: Booking; startRow: number; s
       </header>
       @if (live.error()) { <p class="alert">{{ live.error() }}</p> }
       @if (live.data(); as p) {
-        <div class="panel board" [style.--cols]="days()" [style.--cell.px]="cell()">
+        <div class="board" [style.--cols]="days()" [style.--cell.px]="cell()">
           <div class="head">
-            <div class="corner">{{ 'Habitación' | t }}</div>
+            <div class="corner">{{ 'Hab.' | t }}</div>
             @for (d of dates(); track d) {
               <div class="day" [class.we]="weekend(d)" [class.today]="d === p.today"><span>{{ d | day: 'weekday' }}</span><b class="num">{{ +d.slice(8) }}</b>@if ($first || d.endsWith('-01')) { <em>{{ month(d) }}</em> }</div>
             }
@@ -46,14 +46,14 @@ interface Drag { kind: 'move' | 'select'; booking?: Booking; startRow: number; s
           <div class="body" #body [style.height.px]="rows().height" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up()" (pointercancel)="drag.set(null)">
             @for (r of rows().items; track r.key) {
               @if (r.room; as room) {
-                <div class="line" [style.top.px]="r.top"><div class="room"><span class="tag">{{ room.number }}</span>@if (room.housekeeping !== 'CLEAN') { <span class="dust" [title]="room.housekeeping | label: 'cleaning'"><app-icon name="broom" [size]="15" /></span> }</div></div>
+                <div class="line" [style.top.px]="r.top"><div class="room">{{ room.number }}@if (room.housekeeping !== 'CLEAN') { <span class="status {{ room.housekeeping }}">{{ room.housekeeping | label: 'cleaning' }}</span> }</div></div>
               } @else { <div class="type" [style.top.px]="r.top"><span>{{ r.type }}</span></div> }
             }
             <div class="cols" aria-hidden="true">@for (d of dates(); track d) { <i [class.we]="weekend(d)" [class.today]="d === p.today"></i> }</div>
             <div class="bars">
               @for (b of bars(); track b.key) {
                 @if (b.booking; as k) {
-                  <button type="button" class="stay {{ k.status }}" [class.cut-left]="b.cutLeft" [class.cut-right]="b.cutRight" [class.ghosted]="drag()?.moved && drag()?.booking?.id === k.id" [attr.data-id]="k.id"
+                  <button type="button" class="stay {{ k.status }}" [class.leaving]="k.status === 'CHECKED_IN' && k.checkOut <= p.today" [class.cut-left]="b.cutLeft" [class.cut-right]="b.cutRight" [class.ghosted]="drag()?.moved && drag()?.booking?.id === k.id" [attr.data-id]="k.id"
                     [style.left.px]="b.left" [style.width.px]="b.width" [style.top.px]="b.top" [title]="tip(k)" (click)="openBooking(k)" (keydown.enter)="openBooking(k)">
                     <span class="ellipsis">{{ k.guestName }}</span>@if (k.balance > 0 && b.width > 130) { <i class="owes" [title]="'Con importe pendiente' | t"></i> }
                   </button>
@@ -67,7 +67,7 @@ interface Drag { kind: 'move' | 'select'; booking?: Booking; startRow: number; s
         </div>
         <ul class="legend">
           @for (s of ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT']; track s) { <li><span class="key {{ s }}"></span>{{ s | label: 'status' }}</li> }
-          <li><span class="key block"></span>{{ 'Bloqueada u otro canal' | t }}</li><li><i class="owes"></i>{{ 'Con importe pendiente' | t }}</li>
+          <li><span class="key leaving"></span>{{ 'LEAVING' | label: 'room' }}</li><li><span class="key block"></span>{{ 'BLOCKED' | label: 'room' }}</li><li><i class="owes"></i>{{ 'Con importe pendiente' | t }}</li>
         </ul>
       }
     </div>
@@ -87,32 +87,30 @@ interface Drag { kind: 'move' | 'select'; booking?: Booking; startRow: number; s
     }
   `,
   styles: `
-    .nav { gap: 2px; } .date { width: 160px; } .span { width: 110px; }
-    .board { --side: 118px; overflow: auto; max-height: calc(100dvh - 210px); min-height: 320px; position: relative; }
+    .nav { gap: 2px; } .date { width: 150px; } .span { width: 104px; }
+    .board { --side: 124px; overflow: auto; max-height: calc(100dvh - 196px); min-height: 320px; position: relative; border: 1px solid var(--ink); }
     .head, .body { width: calc(var(--side) + var(--cols) * var(--cell)); }
-    .head { display: flex; position: sticky; top: 0; z-index: 6; background: var(--surface); border-bottom: 1px solid var(--line); height: 68px; }
-    .corner { position: sticky; left: 0; z-index: 2; width: var(--side); flex: none; background: var(--surface); padding: 39px 14px 0; font-size: 0.875rem; color: var(--ink-2); border-right: 1px solid var(--line); }
-    .day { width: var(--cell); flex: none; display: grid; justify-items: center; align-content: end; padding-bottom: 6px; line-height: 1.2; font-size: 0.8rem; color: var(--ink-2); position: relative; }
-    .day b { font-size: 1rem; font-weight: 600; color: var(--ink); min-width: 28px; text-align: center; border-radius: 8px; padding: 1px 0; } .day.we b { color: var(--danger); } .day.today b { background: var(--lamp); color: #12343f; }
-    .day em { position: absolute; top: 5px; left: 50%; margin-left: -12px; font-style: normal; white-space: nowrap; font-weight: 600; color: var(--ink); z-index: 1; }
+    .head { display: flex; position: sticky; top: 0; z-index: 6; background: var(--head); color: #f2efe9; height: 60px; font-family: var(--mono); }
+    .corner { position: sticky; left: 0; z-index: 2; width: var(--side); flex: none; background: var(--head); padding: 36px 12px 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .day { width: var(--cell); flex: none; display: grid; justify-items: center; align-content: end; padding-bottom: 6px; line-height: 1.3; font-size: 0.72rem; color: #b9b3a9; position: relative; }
+    .day b { font-size: 0.82rem; font-weight: 400; color: #faf9f6; min-width: 26px; text-align: center; } .day.today b { background: #faf9f6; color: #1c1a17; }
+    .day em { position: absolute; top: 5px; left: 6px; font-style: normal; white-space: nowrap; color: #faf9f6; z-index: 1; }
     .body { position: relative; touch-action: pan-x pan-y; user-select: none; }
-    .line { position: absolute; left: 0; right: 0; height: 42px; border-bottom: 1px solid var(--line); pointer-events: none; }
-    .room { position: sticky; left: 0; z-index: 4; width: var(--side); height: 41px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: var(--surface); border-right: 1px solid var(--line); }
-    .room { pointer-events: auto; } .dust { color: var(--danger); display: flex; }
-    .type { position: absolute; left: 0; right: 0; height: 30px; background: var(--sunken); border-bottom: 1px solid var(--line); z-index: 3; } .type span { position: sticky; left: 0; display: inline-block; padding: 4px 14px; font-weight: 600; font-size: 0.875rem; }
-    .cols { position: absolute; inset: 0 0 0 var(--side); display: flex; pointer-events: none; } .cols i { width: var(--cell); flex: none; border-right: 1px solid color-mix(in srgb, var(--line) 55%, transparent); } .cols .we { background: color-mix(in srgb, var(--sunken) 80%, transparent); } .cols .today { background: color-mix(in srgb, var(--lamp) 16%, transparent); }
+    .line { position: absolute; left: 0; right: 0; height: 36px; border-bottom: 1px solid var(--rule); pointer-events: none; }
+    .room { position: sticky; left: 0; z-index: 4; width: var(--side); height: 35px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--bone); border-right: 1px solid var(--ink); font: 400 0.85rem var(--mono); pointer-events: auto; } .room .status { font-size: 0.62rem; padding: 1px 4px; }
+    .type { position: absolute; left: 0; right: 0; height: 28px; background: var(--stone); border-bottom: 1px solid var(--rule); z-index: 3; } .line + .type { border-top: 1px solid var(--ink); margin-top: -1px; height: 29px; } .type span { position: sticky; left: 0; display: inline-block; padding: 4px 12px; font-weight: 600; font-size: 0.82rem; }
+    .cols { position: absolute; inset: 0 0 0 var(--side); display: flex; pointer-events: none; } .cols i { width: var(--cell); flex: none; border-right: 1px solid var(--stone); } .cols .we { background: var(--stone); border-color: var(--rule); } .cols .today { border-left: 1px solid var(--ink); border-right: 1px solid var(--ink); }
     .bars { position: absolute; inset: 0 0 0 var(--side); pointer-events: none; z-index: 2; }
-    .stay { position: absolute; height: 30px; margin-top: 6px; display: flex; align-items: center; gap: 7px; padding: 0 10px 0 9px; border: 0; border-radius: 15px 7px 7px 15px; font: 600 0.85rem var(--body); text-align: left; pointer-events: auto; cursor: grab; overflow: hidden; }
-    .stay:not(.block)::before { content: ''; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--surface); }
-    .stay:hover { filter: brightness(1.08); z-index: 2; } .stay.cut-left { border-top-left-radius: 0; border-bottom-left-radius: 0; } .stay.cut-left::before { display: none; } .stay.cut-right { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-    .CONFIRMED { background: #1b6378; color: #fff; } .CHECKED_IN { background: var(--lamp); color: #12343f; } .CHECKED_OUT { background: var(--line); color: var(--ink-2); } .PENDING { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--sea); background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--sea) 14%, transparent) 7px 9px); } .PENDING::before { background: var(--sea) !important; }
-    .block { background: repeating-linear-gradient(135deg, var(--ink-3) 0 5px, color-mix(in srgb, var(--ink-3) 60%, var(--surface)) 5px 10px); color: #12343f; border-radius: 6px; cursor: pointer; } .block span { background: var(--surface); color: var(--ink); padding: 1px 7px; border-radius: 5px; }
+    .stay { position: absolute; height: 25px; margin-top: 5px; display: flex; align-items: center; gap: 6px; padding: 0 7px; border: 1px solid transparent; font: 550 0.78rem var(--body); text-align: left; pointer-events: auto; cursor: grab; overflow: hidden; }
+    .stay:hover { outline: 1px solid var(--ink); outline-offset: 1px; z-index: 2; } .stay.cut-left { border-left-style: dashed; } .stay.cut-right { border-right-style: dashed; }
+    /* only stays in the house are solid, so that who is here now stands out from weeks of future bookings */
+    .CONFIRMED { background: var(--bone); border-color: var(--cobalt); } button.CONFIRMED { border-left-width: 7px; color: var(--ink); } .CHECKED_IN { background: var(--terra-fill); color: var(--on-fill); } .leaving { background: var(--sand); color: var(--on-sand); } .CHECKED_OUT { background: var(--stone); border-color: var(--rule); color: var(--ink-2); } .PENDING { background: var(--bone); border: 1px dashed var(--ink-3); color: var(--ink-2); }
+    .block { background: var(--bone); border-color: var(--ink); color: var(--ink); cursor: pointer; } button.block { font: 400 0.7rem var(--mono); text-transform: uppercase; }
     .ghosted { opacity: 0.35; }
-    .owes { margin-left: auto; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #e2616c; box-shadow: 0 0 0 2px #fff; }
-    .preview { position: absolute; height: 34px; margin-top: 4px; border-radius: 15px 8px 8px 15px; border: 2px solid var(--ink); background: color-mix(in srgb, var(--lamp) 45%, var(--surface)); z-index: 5; } .preview span { position: absolute; left: 0; bottom: calc(100% + 6px); background: var(--night); color: #fff; font: 600 0.85rem/1.3 var(--body); padding: 6px 11px; border-radius: 9px; white-space: nowrap; } .preview.bad span { background: var(--carmine); }
-    .preview.bad { border-color: var(--danger); background: var(--rose-soft); }
-    .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; padding: 0; margin: 14px 2px 0; font-size: 0.9rem; color: var(--ink-2); } .legend li { display: flex; gap: 8px; align-items: center; } .legend .owes { margin: 0 2px; } .key { width: 26px; height: 14px; border-radius: 7px 4px 4px 7px; }
-    @media (max-width: 760px) { .board { --side: 84px; } .room, .corner { padding-left: 8px; } .dust { display: none; } .type span { padding-left: 8px; } }
+    .owes { margin-left: auto; flex: none; width: 7px; height: 7px; background: var(--terra-fill); border: 1px solid var(--bone); }
+    .preview { position: absolute; height: 29px; margin-top: 3px; border: 2px solid var(--ink); background: var(--stone); z-index: 5; } .preview span { position: absolute; left: -2px; bottom: calc(100% + 4px); background: var(--head); color: #faf9f6; font: 400 0.78rem/1.3 var(--mono); padding: 5px 9px; white-space: nowrap; } .preview.bad { border-color: var(--terra); } .preview.bad span { background: var(--terra-fill); }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; padding: 0; margin: 12px 0 0; font-size: 0.8rem; color: var(--ink-2); } .legend li { display: flex; gap: 8px; align-items: center; } .legend .owes { margin: 0; } .key { width: 22px; height: 12px; border: 1px solid transparent; } .key.PENDING { border: 1px dashed var(--ink-3); } .key.CONFIRMED { border: 1px solid var(--cobalt); border-left-width: 7px; } .key.block { border-color: var(--ink); } .key.CHECKED_OUT { border-color: var(--rule); }
+    @media (max-width: 760px) { .board { --side: 72px; } .room, .corner { padding-left: 8px; } .room .status { display: none; } .type span { padding-left: 8px; } }
   `,
 })
 export class PlanningPage {
@@ -134,7 +132,7 @@ export class PlanningPage {
   }
 
   cell = computed(() => {
-    const available = this.wide() - (this.wide() > 980 ? 246 + 64 : 28) - 120;
+    const available = this.wide() - (this.wide() > 980 ? 212 + 66 : 28) - 124;
     return Math.max(this.days() > 28 ? 30 : 42, Math.floor(available / this.days()));
   });
   dates = computed(() => dayRange(this.from(), this.days()));
@@ -183,7 +181,7 @@ export class PlanningPage {
 
   private cellAt(e: PointerEvent) {
     const box = this.body()!.nativeElement.getBoundingClientRect();
-    const side = parseFloat(getComputedStyle(this.body()!.nativeElement).getPropertyValue('--side')) || 118;
+    const side = parseFloat(getComputedStyle(this.body()!.nativeElement).getPropertyValue('--side')) || 124;
     const y = e.clientY - box.top;
     const rows = this.roomRows();
     const found = rows.findIndex((r) => y >= r.top && y < r.top + ROW);

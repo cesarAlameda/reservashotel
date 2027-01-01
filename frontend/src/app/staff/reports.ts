@@ -9,13 +9,12 @@ import { label } from '../core/labels';
 import { live } from '../core/live';
 import { Report, Slice } from '../core/models';
 import { MoneyPipe } from '../core/money';
-import { Icon } from '../ui/icon';
 
 const H = 200;
 
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule, T, DayPipe, MoneyPipe, Icon],
+  imports: [FormsModule, T, DayPipe, MoneyPipe],
   template: `
     <div class="page">
       <header class="page-head">
@@ -23,13 +22,13 @@ const H = 200;
         <div class="row wrap">
           <select [ngModel]="preset()" (ngModelChange)="apply($event)" [attr.aria-label]="'Periodo' | t"><option value="this">{{ 'Este mes' | t }}</option><option value="last">{{ 'Mes pasado' | t }}</option><option value="next">{{ 'Próximo mes' | t }}</option><option value="30">{{ 'Últimos 30 días' | t }}</option><option value="custom">{{ 'Otras fechas' | t }}</option></select>
           <input type="date" [ngModel]="from()" (ngModelChange)="set($event, to())" [attr.aria-label]="'Desde' | t" /><input type="date" [ngModel]="to()" (ngModelChange)="set(from(), $event)" [attr.aria-label]="'Hasta' | t" />
-          <button class="btn" (click)="csv()"><app-icon name="download" [size]="16" />CSV</button>
+          <button class="btn" (click)="csv()">CSV</button>
         </div>
       </header>
       @if (live.error()) { <p class="alert">{{ live.error() }}</p> }
       @if (live.data(); as r) {
-        <dl class="panel figures">
-          <div class="lead"><dt>{{ 'Ocupación' | t }}</dt><dd>{{ n(r.occupancy) }} %</dd><p>{{ '{0} de {1} noches vendidas' | t: n(r.soldNights) : n(r.roomNights) }}</p></div>
+        <dl class="figures">
+          <div><dt>{{ 'Ocupación' | t }}</dt><dd>{{ n(r.occupancy) }} %</dd><p>{{ '{0} de {1} noches vendidas' | t: n(r.soldNights) : n(r.roomNights) }}</p></div>
           <div><dt>{{ 'Ingresos por alojamiento' | t }}</dt><dd>{{ r.roomRevenue | money }}</dd><p>{{ 'Más {0} en extras' | t: (r.extrasRevenue | money) }}</p></div>
           <div><dt>{{ 'Precio medio por noche' | t }} <abbr title="Average daily rate">ADR</abbr></dt><dd>{{ r.adr | money }}</dd><p>{{ 'De las noches vendidas' | t }}</p></div>
           <div><dt>{{ 'Ingreso por habitación' | t }} <abbr title="Revenue per available room">RevPAR</abbr></dt><dd>{{ r.revpar | money }}</dd><p>{{ 'Contando las vacías' | t }}</p></div>
@@ -60,14 +59,14 @@ const H = 200;
   `,
   styles: `
     .page-head input, .page-head select { width: auto; }
-    .figures { margin: 0 0 18px; display: grid; grid-template-columns: 1.2fr repeat(4, 1fr); } .figures > div { padding: 20px 22px; border-left: 1px solid var(--line); display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 4px; align-items: start; } .figures dd { align-self: end; } .figures > div:first-child { border: 0; }
-    dt { font-weight: 550; font-size: 0.925rem; } abbr { color: var(--ink-2); text-decoration: none; } dd { margin: 0; font-size: 1.7rem; font-weight: 600; letter-spacing: -0.01em; } .lead dd { font: 400 2.9rem/1.1 var(--display); } .figures p { color: var(--ink-2); font-size: 0.875rem; }
-    .plot { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 26px; } .axis { position: relative; width: 62px; height: 200px; font-size: 0.8rem; color: var(--ink-2); } .axis span { position: absolute; right: 0; transform: translateY(50%); } .area { position: relative; height: 200px; }
-    .grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); } .cols { position: absolute; inset: 0; display: flex; } .col { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; } .col span { width: 100%; max-width: 24px; background: var(--sea); border-radius: 4px 4px 0 0; } .col.on span { filter: brightness(1.25); } .col.on { background: color-mix(in srgb, var(--sea) 9%, transparent); }
-    .tip { position: absolute; top: -12px; transform: translateX(12px); background: var(--night); color: #fff; padding: 9px 13px; border-radius: 10px; display: grid; font-size: 0.85rem; white-space: nowrap; pointer-events: none; z-index: 2; } .tip.flip { transform: translateX(calc(-100% - 12px)); } .tip b { font-size: 1rem; }
-    .x { display: flex; justify-content: space-between; margin: 8px 0 14px 72px; color: var(--ink-2); font-size: 0.8rem; } summary { cursor: pointer; color: var(--sea); font-weight: 600; } .tall { max-height: 320px; overflow: auto; margin-top: 10px; }
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; align-items: start; } .slice { margin-top: 14px; } .bar { height: 10px; margin: 5px 0 3px; } .bar span { display: block; height: 100%; background: var(--sea); border-radius: 0 4px 4px 0; min-width: 2px; }
-    @media (max-width: 1100px) { .figures { grid-template-columns: 1fr 1fr; } .figures > div { border-left: 0; border-bottom: 1px solid var(--line); } .lead { grid-column: 1 / -1; } .two { grid-template-columns: 1fr; } }
+    .figures { margin: 0 0 32px; display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--ink); } .figures > div { padding: 12px 14px; border-left: 1px solid var(--rule); display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 4px; } .figures dd { align-self: end; } .figures > div:first-child { border: 0; }
+    dt { font-weight: 550; font-size: 0.82rem; } abbr { color: var(--ink-2); text-decoration: none; } dd { margin: 0; font: 400 1.35rem var(--mono); letter-spacing: -0.03em; } .figures p { color: var(--ink-2); font-size: 0.8rem; }
+    .plot { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 24px; } .axis { position: relative; width: 72px; height: 200px; font-size: 0.75rem; color: var(--ink-2); } .axis span { position: absolute; right: 0; transform: translateY(50%); } .area { position: relative; height: 200px; }
+    .grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--rule); } .grid:first-child { border-color: var(--ink); } .cols { position: absolute; inset: 0; display: flex; } .col { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; } .col span { width: 100%; max-width: 20px; background: var(--ink-2); } .col.on span { background: var(--terra); }
+    .tip { position: absolute; top: -12px; transform: translateX(12px); background: var(--head); color: #faf9f6; padding: 8px 12px; display: grid; font-size: 0.8rem; white-space: nowrap; pointer-events: none; z-index: 2; } .tip.flip { transform: translateX(calc(-100% - 12px)); } .tip b { font: 400 0.95rem var(--mono); }
+    .x { display: flex; justify-content: space-between; margin: 8px 0 14px 82px; color: var(--ink-2); font-size: 0.75rem; } summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; } .tall { max-height: 320px; overflow: auto; margin-top: 10px; } .tall th { position: sticky; top: 0; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; } .slice { margin-top: 12px; } .bar { height: 8px; margin: 4px 0 2px; background: var(--stone); } .bar span { display: block; height: 100%; background: var(--ink-2); min-width: 1px; }
+    @media (max-width: 1100px) { .figures { grid-template-columns: 1fr 1fr; } .figures > div { border-left: 0; border-bottom: 1px solid var(--rule); } .figures > div:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--rule); } .two { grid-template-columns: minmax(0, 1fr); } }
   `,
 })
 export class ReportsPage {

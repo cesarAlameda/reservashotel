@@ -19,8 +19,10 @@ import { Pager } from '../ui/pager';
       <header class="page-head"><h1>{{ 'Reservas' | t }}</h1></header>
       <div class="panel">
         <div class="filters">
-          <label class="search"><app-icon name="search" /><input type="search" [ngModel]="q()" (ngModelChange)="type($event)" [placeholder]="'Nombre, correo, código o habitación' | t" [attr.aria-label]="'Buscar reservas' | t" /></label>
+          <label class="search"><app-icon name="search" /><input type="search" [ngModel]="q()" (ngModelChange)="type($event)" [placeholder]="'Nombre, correo, código, referencia o habitación' | t" [attr.aria-label]="'Buscar reservas' | t" /></label>
           <select [ngModel]="status()" (ngModelChange)="status.set($event); page.set(0)" [attr.aria-label]="'Estado' | t"><option value="">{{ 'Todos los estados' | t }}</option>@for (o of statuses; track o.value) { <option [value]="o.value">{{ o.label }}</option> }</select>
+          <select [ngModel]="source()" (ngModelChange)="source.set($event); page.set(0)" [attr.aria-label]="'Canal' | t"><option value="">{{ 'Todos los canales' | t }}</option>@for (o of sources; track o.value) { <option [value]="o.value">{{ o.label }}</option> }</select>
+          <label class="check small"><input type="checkbox" [ngModel]="incomplete()" (ngModelChange)="incomplete.set($event); page.set(0)" />{{ 'Faltan datos' | t }}</label>
           <label class="row small">{{ 'Del' | t }}<input type="date" [ngModel]="from()" (ngModelChange)="from.set($event); page.set(0)" /></label>
           <label class="row small">{{ 'al' | t }}<input type="date" [ngModel]="to()" (ngModelChange)="to.set($event); page.set(0)" /></label>
         </div>
@@ -31,10 +33,10 @@ import { Pager } from '../ui/pager';
             <tbody>
               @for (b of p.items; track b.id) {
                 <tr class="open" (click)="desk.bookingId.set(b.id)">
-                  <td><button class="name">{{ b.guestName }}</button><div class="small muted">{{ b.code }}</div></td>
+                  <td><button class="name">{{ b.guestName }}</button> @if (b.vip) { <span class="vip">VIP</span> }<div class="code muted">{{ b.code }}@if (b.incomplete) { <span class="due"> {{ 'Faltan datos' | t }}</span> }</div></td>
                   <td><span class="tag">{{ b.roomNumber }}</span></td>
-                  <td>{{ b.checkIn | day: 'full' }}</td><td>{{ b.checkOut | day: 'full' }}<div class="small muted">{{ b.nights | nights }}</div></td>
-                  <td><span class="status {{ b.status }}">{{ b.status | label: 'status' }}</span></td><td>{{ b.source | label: 'source' }}</td>
+                  <td class="num">{{ b.checkIn | day: 'full' }}</td><td class="num">{{ b.checkOut | day: 'full' }}<div class="small muted">{{ b.nights | nights }}</div></td>
+                  <td><span class="status {{ b.status }}">{{ b.status | label: 'status' }}</span></td><td>{{ b.source | label: 'source' }}@if (b.externalRef) { <div class="code muted">{{ b.externalRef }}</div> }</td>
                   <td class="right num">{{ b.total | money }}</td><td class="right num" [class.due]="b.balance > 0">{{ b.balance | money }}</td>
                 </tr>
               }
@@ -45,21 +47,28 @@ import { Pager } from '../ui/pager';
       </div>
     </div>
   `,
-  styles: `.name { border: 0; background: none; padding: 0; color: inherit; font: 600 1rem var(--body); text-align: left; } .due { color: var(--danger); font-weight: 650; } td { white-space: nowrap; }`,
+  styles: `
+    .name { border: 0; background: none; padding: 0; color: inherit; font: 600 0.9rem var(--body); text-align: left; } td { white-space: nowrap; }
+  `,
 })
 export class BookingsPage implements OnInit {
   private api = inject(Api);
   desk = inject(Desk);
   estado = input<string>();
+  incompletas = input<string>();
+  source = signal('');
+  incomplete = signal(false);
+  sources = options('source');
   q = signal('');
   status = signal('');
   from = signal<Day>('');
   to = signal<Day>('');
   page = signal(0);
   statuses = options('status');
-  live = live(() => this.api.get<Page<Booking>>('/bookings', { q: this.q(), status: this.status(), from: this.from(), to: this.to(), page: this.page() }));
+  live = live(() => this.api.get<Page<Booking>>('/bookings', { q: this.q(), status: this.status(), source: this.source(), incomplete: this.incomplete(), from: this.from(), to: this.to(), page: this.page() }));
 
   ngOnInit() {
+    if (this.incompletas()) this.incomplete.set(true);
     if (this.estado()) this.status.set(this.estado()!);
   }
 

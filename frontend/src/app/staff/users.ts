@@ -8,14 +8,13 @@ import { LabelPipe } from '../core/labels';
 import { live } from '../core/live';
 import { User } from '../core/models';
 import { Dialog } from '../ui/dialog';
-import { Icon } from '../ui/icon';
 
 @Component({
   selector: 'app-users',
-  imports: [FormsModule, T, LabelPipe, Dialog, Icon],
+  imports: [FormsModule, T, LabelPipe, Dialog],
   template: `
     <div class="page">
-      <header class="page-head"><h1>{{ 'Usuarios' | t }}</h1><button class="btn primary" (click)="openNew()"><app-icon name="plus" />{{ 'Añadir usuario' | t }}</button></header>
+      <header class="page-head"><h1>{{ 'Usuarios' | t }}</h1><button class="btn primary" (click)="openNew()">{{ 'Añadir usuario' | t }}</button></header>
       <div class="panel">
         @if (live.error()) { <p class="alert">{{ live.error() }}</p> }
         <div class="table-wrap"><table class="list"><thead><tr><th>{{ 'Nombre' | t }}</th><th>{{ 'Puesto' | t }}</th><th>{{ 'Hoteles' | t }}</th><th>{{ 'Estado' | t }}</th></tr></thead><tbody>
@@ -31,7 +30,7 @@ import { Icon } from '../ui/icon';
             <label class="field full">{{ 'Correo' | t }}<input name="e" type="email" email [(ngModel)]="u.email" required maxlength="160" /></label>
             <fieldset class="full"><legend>{{ 'Puesto' | t }}</legend>@for (r of roles; track r.value) { <label class="check"><input type="radio" name="r" [value]="r.value" [(ngModel)]="u.role" /><span>{{ r.value | label: 'role' }}<br /><span class="small muted">{{ r.can }}</span></span></label> }</fieldset>
             @if (u.role !== 'ADMIN') { <fieldset class="full"><legend>{{ 'Hoteles en los que trabaja' | t }}</legend>@for (p of session.properties(); track p.id) { <label class="check"><input type="checkbox" [name]="'p' + p.id" [ngModel]="u.propertyIds.includes(p.id)" (ngModelChange)="toggle(u, p.id)" />{{ p.name }}</label> }</fieldset> }
-            <label class="field full">{{ (u.id ? 'Contraseña nueva' : 'Contraseña') | t }}<input name="p" type="password" [(ngModel)]="password" [required]="!u.id" minlength="10" maxlength="72" autocomplete="new-password" /><small>{{ (u.id ? 'Déjala en blanco para no cambiarla.' : 'Al menos 10 caracteres.') | t }}</small></label>
+            <label class="field full">{{ (u.id ? 'Contraseña nueva' : 'Contraseña') | t }}<input name="p" type="password" [(ngModel)]="password" [required]="!u.id" minlength="10" maxlength="72" autocomplete="new-password" /><small>{{ (u.id ? 'En blanco, no cambia.' : 'Al menos 10 caracteres.') | t }}</small></label>
             <label class="check full"><input type="checkbox" name="a" [(ngModel)]="u.active" />{{ 'Puede entrar' | t }}</label>
           </div></div>
           <div class="dialog-foot"><button class="btn primary" [disabled]="f.invalid">{{ 'Guardar usuario' | t }}</button></div>
@@ -39,7 +38,6 @@ import { Icon } from '../ui/icon';
       </app-dialog>
     }
   `,
-  styles: `fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; } legend { font-weight: 550; font-size: 0.9rem; padding: 0 0 8px; }`,
 })
 export class UsersPage {
   private api = inject(Api);

@@ -18,16 +18,15 @@ import { Icon } from './icon';
     </dialog>
   `,
   styles: `
-    dialog { border: 0; padding: 0; margin: auto; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--ink); border-radius: 18px; overflow: auto; box-shadow: 0 30px 80px rgb(6 24 31 / 0.35); animation: pop 0.18s ease-out; }
-    dialog.wide { width: min(820px, calc(100vw - 24px)); }
-    dialog.side { margin: 0 0 0 auto; width: min(600px, 100vw); height: 100dvh; max-height: none; border-radius: 22px 0 0 22px; animation: slide 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
-    dialog::backdrop { background: rgb(8 30 38 / 0.5); }
+    dialog { border: 1px solid var(--ink); padding: 0; margin: auto; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--bone); color: var(--ink); overflow: auto; }
+    dialog.wide { width: min(840px, calc(100vw - 24px)); }
+    dialog.side { margin: 0 0 0 auto; width: min(620px, 100vw); height: 100dvh; max-height: none; border-width: 0 0 0 1px; animation: slide 0.16s ease-out; }
+    dialog::backdrop { background: rgb(28 26 23 / 0.45); }
     .sheet { min-height: 100%; display: flex; flex-direction: column; }
-    header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px 14px; background: var(--surface); }
-    h2 { font: 400 1.5rem/1.2 var(--display); margin: 0; }
-    @keyframes pop { from { transform: scale(0.97); opacity: 0; } }
-    @keyframes slide { from { transform: translateX(60px); opacity: 0; } }
-    @media (max-width: 640px) { dialog.side { border-radius: 0; } }
+    header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 24px; background: var(--bone); border-bottom: 1px solid var(--ink); }
+    h2 { font-size: 1.45rem; line-height: 1.2; }
+    @keyframes slide { from { transform: translateX(40px); } }
+    @media (max-width: 760px) { header { padding-left: 16px; } }
   `,
 })
 export class Dialog {

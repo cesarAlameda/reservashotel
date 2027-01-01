@@ -32,18 +32,15 @@ import { Icon } from './icon';
   styles: `
     .months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
     header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    h3 { margin: 0; font: 600 1rem var(--body); }
     .ghost { visibility: hidden; }
-    .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 3px; }
-    .wd { text-align: center; font-size: 0.8rem; color: var(--ink-2); padding: 4px 0; }
-    .grid button { border: 0; background: none; padding: 0; height: 40px; font: 500 0.95rem var(--body); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
-    .grid button span { display: grid; place-items: center; width: 40px; max-width: 100%; height: 40px; margin: auto; border-radius: 50%; }
-    .grid button:disabled { color: var(--ink-3); cursor: default; }
-    .grid button:not(:disabled):hover span { box-shadow: inset 0 0 0 1.5px var(--ink); }
-    .in { background: var(--lamp-soft) !important; }
-    .start { background: linear-gradient(90deg, transparent 50%, var(--lamp-soft) 50%) !important; }
-    .end { background: linear-gradient(90deg, var(--lamp-soft) 50%, transparent 50%) !important; }
-    .edge span { background: var(--lamp); color: #12343f; font-weight: 700; }
+    .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--ink); }
+    .wd { text-align: center; font-size: 0.75rem; color: var(--ink-2); padding: 6px 0; }
+    .grid button { border: 0; border-top: 1px solid var(--rule); background: none; padding: 0; height: 40px; font: 400 0.82rem var(--mono); color: var(--ink); cursor: pointer; }
+    .grid button span { display: grid; place-items: center; height: 100%; }
+    .grid button:disabled { color: var(--ink-3); cursor: default; text-decoration: line-through; }
+    .grid button:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--ink); }
+    .in { background: var(--stone) !important; }
+    .edge { background: var(--ink) !important; color: var(--bone) !important; }
     @media (max-width: 680px) { .months { grid-template-columns: 1fr; } section:nth-child(2) { display: none; } section:first-child header button:last-child { visibility: visible; } }
   `,
 })

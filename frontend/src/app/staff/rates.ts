@@ -17,17 +17,17 @@ interface CalendarRow { roomTypeId: number; roomTypeName: string; nights: { date
   imports: [FormsModule, T, DayPipe, NightsPipe, MoneyPipe, Icon, Dialog],
   template: `
     <div class="page">
-      <header class="page-head"><div><h1>{{ 'Tarifas' | t }}</h1><p>{{ 'Cada noche la decide una sola tarifa: gana la específica del tipo de habitación y, entre iguales, la de mayor prioridad. Sin tarifa se aplica el precio base.' | t }}</p></div><button class="btn primary" (click)="openNew()"><app-icon name="plus" />{{ 'Añadir tarifa' | t }}</button></header>
+      <header class="page-head"><div><h1>{{ 'Tarifas' | t }}</h1><p>{{ 'Cada noche la decide una sola tarifa: gana la específica del tipo de habitación y, entre iguales, la de mayor prioridad. Sin tarifa se aplica el precio base.' | t }}</p></div><button class="btn primary" (click)="openNew()">{{ 'Añadir tarifa' | t }}</button></header>
       <section class="panel cal">
         <div class="between head"><h2>{{ 'Precio de cada noche' | t }}</h2><div class="row"><button class="icon-btn" (click)="from.set(add(from(), -14))" [attr.aria-label]="'Dos semanas antes' | t"><app-icon name="left" /></button><button class="btn small" (click)="from.set(today)">{{ 'Hoy' | t }}</button><button class="icon-btn" (click)="from.set(add(from(), 14))" [attr.aria-label]="'Dos semanas después' | t"><app-icon name="right" /></button></div></div>
-        <div class="table-wrap"><table class="num"><thead><tr><th></th>@for (d of dates(); track d) { <th [class.we]="weekend(d)">{{ d | day: 'weekday3' }}<br /><b>{{ d | day }}</b></th> }</tr></thead>
+        <div class="table-wrap"><table class="num"><thead><tr><th></th>@for (d of dates(); track d) { <th>{{ d | day: 'weekday3' }}<br /><b>{{ d | day }}</b></th> }</tr></thead>
           <tbody>@for (r of calendar.data(); track r.roomTypeId) { <tr><th>{{ r.roomTypeName }}</th>@for (n of r.nights; track n.date) { <td [style.--heat.%]="heat(r, n.price)">{{ n.price | money }}</td> }</tr> }</tbody></table></div>
       </section>
       <section class="panel">
         @if (live.data(); as rules) {
           <div class="table-wrap"><table class="list"><thead><tr><th>{{ 'Nombre' | t }}</th><th>{{ 'Noches' | t }}</th><th>{{ 'Se aplica a' | t }}</th><th>{{ 'Precio' | t }}</th><th>{{ 'Estancia mínima' | t }}</th><th>{{ 'Prioridad' | t }}</th></tr></thead><tbody>
             @for (r of rules; track r.id) {
-              <tr class="open" (click)="editing.set(copy(r))"><td><button class="link">{{ r.name }}</button></td><td>{{ r.startDate | day: 'full' }} – {{ r.endDate | day: 'full' }}<div class="small muted">{{ daysText(r.weekdays) }}</div></td><td>{{ typeName(r.roomTypeId) }}</td>
+              <tr class="open" (click)="editing.set(copy(r))"><td><button class="link">{{ r.name }}</button></td><td><span class="num">{{ r.startDate | day: 'full' }} – {{ r.endDate | day: 'full' }}</span><div class="small muted">{{ daysText(r.weekdays) }}</div></td><td>{{ typeName(r.roomTypeId) }}</td>
                 <td class="num">@if (r.closed) { <b class="closed">{{ 'Cerrado a la venta' | t }}</b> } @else if (r.adjustment === 'FIXED') { {{ r.amount | money }} } @else { {{ r.amount > 0 ? '+' : '' }}{{ r.amount }} % }</td><td>{{ r.minNights | nights }}</td><td class="num">{{ r.priority }}</td></tr>
             }
           </tbody></table></div>
@@ -56,10 +56,10 @@ interface CalendarRow { roomTypeId: number; roomTypeName: string; nights: { date
     }
   `,
   styles: `
-    .cal { margin-bottom: 18px; overflow: hidden; } .head { padding: 16px 18px 10px; } .cal table { border-collapse: separate; border-spacing: 2px; width: 100%; padding: 0 16px 16px; } .cal th { font-weight: 500; font-size: 0.8rem; color: var(--ink-2); padding: 4px 6px; white-space: nowrap; } .cal th b { color: var(--ink); } .cal th.we b { color: var(--danger); } .cal tbody th { text-align: left; font-size: 0.95rem; color: var(--ink); font-weight: 600; position: sticky; left: 0; background: var(--surface); }
-    .cal td { text-align: center; padding: 11px 6px; border-radius: 6px; white-space: nowrap; background: color-mix(in srgb, var(--lamp) var(--heat), var(--sunken)); } :host-context([data-theme='dark']) .cal td { background: color-mix(in srgb, #8a6d23 var(--heat), var(--sunken)); }
-    .closed { color: var(--danger); } .left { text-align: left; }
-    .week { display: flex; gap: 6px; } .week button { flex: 1; height: 42px; border-radius: 10px; border: 1.5px solid var(--line); background: none; color: var(--ink-2); font: 600 0.95rem var(--body); } .week button.on { background: var(--lamp); border-color: var(--lamp); color: #12343f; }
+    .cal { margin-bottom: 32px; } .head { padding-bottom: 10px; } .cal table { border-collapse: collapse; width: 100%; } .cal th { font-weight: 400; padding: 6px 8px; white-space: nowrap; } .cal thead th { background: var(--head); color: #b9b3a9; font-size: 0.72rem; } .cal thead b { color: #faf9f6; } .cal tbody th { text-align: left; font: 600 0.85rem var(--body); position: sticky; left: 0; background: var(--bone); border-right: 1px solid var(--ink); }
+    .cal td { text-align: center; padding: 9px 6px; white-space: nowrap; border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); background: color-mix(in srgb, var(--sand) var(--heat), var(--bone)); } :host-context([data-theme='dark']) .cal td { background: color-mix(in srgb, #6b5636 var(--heat), var(--bone)); } .cal tbody th { border-bottom: 1px solid var(--rule); }
+    .closed { color: var(--terra); } .left { text-align: left; }
+    .week { display: flex; } .week button { flex: 1; height: 36px; border: 1px solid var(--ink-3); margin-right: -1px; background: none; color: var(--ink-2); font: 500 0.85rem var(--body); } .week button.on { background: var(--ink); border-color: var(--ink); color: var(--bone); }
   `,
 })
 export class RatesPage {
