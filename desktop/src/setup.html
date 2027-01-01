@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'" />
+    <title>ReservaHotel</title>
+    <style>
+      /* the same inks as the app; Georgia because this page is shown before there is a server to send fonts */
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: 5fr 7fr; background: #faf9f6; color: #1c1a17; font: 400 0.9rem/1.45 Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+      .cover { background: #1c1a17; color: #f2efe9; padding: 40px; font: 400 clamp(2rem, 4vw, 3.2rem)/1.1 Georgia, 'Times New Roman', serif; }
+      form { align-self: center; width: min(440px, 100%); margin-left: clamp(0px, 7vw, 100px); padding: 32px 24px; display: grid; gap: 20px; }
+      h1 { margin: 0; font: 400 1.8rem/1.15 Georgia, 'Times New Roman', serif; }
+      p { margin: 0; }
+      label { display: grid; gap: 4px; font-weight: 550; font-size: 0.82rem; }
+      input { font: 400 0.9rem 'Courier New', monospace; padding: 11px 12px; border: 1px solid #8c867c; background: #faf9f6; color: inherit; width: 100%; }
+      input:focus-visible { outline: 2px solid #1d4ed8; outline-offset: -1px; }
+      button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+      input[aria-invalid='true'] { border: 2px solid #884428; }
+      small { font-weight: 400; color: #5f5a52; }
+      #problem { color: #884428; border: 1px solid #884428; padding: 10px 12px; }
+      button { font: 550 0.9rem Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; min-height: 44px; border: 1px solid #1c1a17; background: #1c1a17; color: #faf9f6; cursor: pointer; }
+      button:disabled { background: #f2efe9; border-color: #cfcbc4; color: #8c867c; cursor: default; }
+      @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .cover { padding: 24px; } form { align-self: start; } }
+    </style>
+  </head>
+  <body>
+    <div class="cover">ReservaHotel</div>
+    <form id="form" novalidate>
+      <h1>Servidor del hotel</h1>
+      <p id="problem" role="alert" hidden></p>
+      <label>Dirección del servidor
+        <input name="main" autocomplete="off" spellcheck="false" placeholder="192.168.1.20 o reservas.mihotel.es" autofocus />
+        <small>Si está en la red del hotel funciona aunque no haya internet.</small>
+      </label>
+      <label>Otra dirección, opcional
+        <input name="other" autocomplete="off" spellcheck="false" placeholder="reservas.mihotel.es" />
+        <small>Se usa cuando la primera no responde, por ejemplo desde casa.</small>
+      </label>
+      <button>Conectar</button>
+    </form>
+    <script src="setup.js"></script>
+  </body>
+</html>

@@ -42,6 +42,16 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+        working-directory: desktop
+
   image:
     runs-on: ubuntu-latest
     env:
@@ -53,6 +63,6 @@ jobs:
       - name: The website and the API answer
         run: |
           curl -fsS http://localhost:9525/ | grep -q '<app-root'
-          curl -fsS http://localhost:9525/api/v1/public/properties/bahia-serena | grep -q 'Bah'
+          curl -fsS http://localhost:9525/api/v1/public/server | grep -q 'reservahotel'
       - if: failure()
         run: docker compose logs
