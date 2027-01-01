@@ -13,6 +13,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.PathResourceResolver;
 
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
 
 /** Serves the Angular build and sends unknown paths to index.html so client-side routes can be opened directly. */
 @Configuration
@@ -33,6 +34,10 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // The build puts a hash of the content in these names, so a given address never changes.
+        registry.addResourceHandler("/*-????????.js", "/*-????????.css", "/media/**")
+                .addResourceLocations("classpath:/static/", "classpath:/static/media/")
+                .setCacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable());
         registry.addResourceHandler("/**")
                 .addResourceLocations("classpath:/static/")
                 .setCacheControl(CacheControl.noCache())

@@ -51,7 +51,7 @@ public class PublicController {
 
     /** {@code floors}: rooms on each floor from bottom to top, used to draw the building. */
     public record PropertyPage(String slug, String name, String tagline, String description, String address, String city, String country,
-                               String phone, String email, String currency, LocalTime checkInTime, LocalTime checkOutTime, String taxName,
+                               String phone, String email, String currency, String timezone, LocalTime checkInTime, LocalTime checkOutTime, String taxName,
                                int freeCancelHours, String coverUrl, LocalDate today, List<Integer> floors, List<TypeView> roomTypes, List<ExtraView> extras) {
     }
 
@@ -88,7 +88,7 @@ public class PublicController {
 
     @GetMapping
     public List<PropertyCard> list() {
-        return properties.findByOnlineBookingTrueOrderByName().stream()
+        return properties.findOpenForBooking().stream()
                 .map(p -> new PropertyCard(p.getSlug(), p.getName(), p.getTagline(), p.getCity(), p.getCountry(), p.getCoverUrl())).toList();
     }
 
@@ -106,7 +106,7 @@ public class PublicController {
         List<ExtraView> offered = extras.findByPropertyIdOrderByName(p.getId()).stream().filter(e -> e.isActive() && e.isBookable())
                 .map(e -> new ExtraView(e.getId(), e.getName(), e.getDescription(), e.getPrice(), e.getChargeMode())).toList();
         return new PropertyPage(p.getSlug(), p.getName(), p.getTagline(), p.getDescription(), p.getAddress(), p.getCity(), p.getCountry(), p.getPhone(),
-                p.getEmail(), p.getCurrency(), p.getCheckInTime(), p.getCheckOutTime(), p.getTaxName(), p.getFreeCancelHours(), p.getCoverUrl(),
+                p.getEmail(), p.getCurrency(), p.getTimezone(), p.getCheckInTime(), p.getCheckOutTime(), p.getTaxName(), p.getFreeCancelHours(), p.getCoverUrl(),
                 p.today(), floors, types, offered);
     }
 
@@ -142,7 +142,7 @@ public class PublicController {
                 });
         Booking b = service.create(p.getId(), new BookingService.NewBooking(r.roomTypeId(), null, guest, r.checkIn(), r.checkOut(), r.adults(),
                 r.children(), p.isAutoConfirmOnline() ? BookingStatus.CONFIRMED : BookingStatus.PENDING, BookingSource.WEBSITE, r.extraIds(), null,
-                r.specialRequests(), null, r.language(), true));
+                r.specialRequests(), null, r.language(), true, true));
         return view(p, b);
     }
 

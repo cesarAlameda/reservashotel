@@ -131,7 +131,7 @@ public class BookingController {
         }
         return detail(service.create(propertyId, new BookingService.NewBooking(r.roomTypeId(), r.roomId(), guest, r.checkIn(), r.checkOut(),
                 r.adults(), r.children(), r.pending() ? BookingStatus.PENDING : BookingStatus.CONFIRMED, r.source(), r.extraIds(),
-                r.nightlyPrice(), r.specialRequests(), r.notes(), r.language(), false)));
+                r.nightlyPrice(), r.specialRequests(), r.notes(), r.language(), false, true)));
     }
 
     @GetMapping("/bookings/{id}")

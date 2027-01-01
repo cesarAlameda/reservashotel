@@ -12,7 +12,9 @@ public interface PropertyRepository extends JpaRepository<Property, Long> {
 
     List<Property> findAllByOrderByName();
 
-    List<Property> findByOnlineBookingTrueOrderByName();
+    /** A hotel still without rooms stays out of the public list. */
+    @Query("select p from Property p where p.onlineBooking = true and exists (select r.id from Room r where r.propertyId = p.id and r.active = true) order by p.name")
+    List<Property> findOpenForBooking();
 
     Optional<Property> findBySlugAndOnlineBookingTrue(String slug);
 

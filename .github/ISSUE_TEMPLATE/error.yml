@@ -1,0 +1,24 @@
+name: Error
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: Qué ha pasado
+      description: Qué hacías, qué esperabas y qué ocurrió. No incluyas datos de huéspedes reales.
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Pasos para repetirlo
+      placeholder: |
+        1. Con los datos de ejemplo, abrir el planning
+        2. …
+    validations: { required: true }
+  - type: input
+    attributes:
+      label: Versión o commit
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Registro del servidor
+      render: text
